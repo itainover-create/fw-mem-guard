@@ -10,7 +10,7 @@
 These are allocated-memory checks on exact paired builds, not hardware execution or blanket certification of all boards, IDEs, Zephyr configurations or nRF Connect SDK. [Evidence and file selection](https://itainover-create.github.io/fw-mem-guard/REAL_FIRMWARE.html#zephyr).
 
 
-**VS Code extension:** Windows x64; macOS 15+ on Apple Silicon or Intel. **Linux x64:** separate CLI / CI package targeting glibc 2.28+, tested on Rocky Linux 8 and Ubuntu 24.04 with Node.js 22 and 24; no Linux VSIX. The compiled CLI is available from the public v0.3.7 release.
+**VS Code extension:** Windows x64; macOS 15+ on Apple Silicon or Intel. **Linux x64:** separate CLI / CI package targeting glibc 2.28+, tested on Rocky Linux 8 and Ubuntu 24.04 with Node.js 22 and 24; no Linux VSIX. The 0.6.0 CLI is not published yet; the [CI guide](https://itainover-create.github.io/fw-mem-guard/CI_SETUP.html) lists its requirements.
 
 **Your build grew. Know by how much.** Compare firmware Flash/RAM and check your chosen budgets locally in VS Code.
 
@@ -21,16 +21,16 @@ These are allocated-memory checks on exact paired builds, not hardware execution
 This repository contains public documentation and illustrated demo media only. The extension implementation is maintained separately.
 
 - [Open the public website and watch the demo](https://itainover-create.github.io/fw-mem-guard/)
-- [Install the pre-release](https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard)
+- [Install the stable release](https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard) · [Open VSX](https://open-vsx.org/extension/fwmemguard/fw-mem-guard) · [CI guide](https://itainover-create.github.io/fw-mem-guard/CI_SETUP.html)
 - [English quick start](START_HERE_EN.md)
 
 - [Support](SUPPORT.md) · [Privacy](PRIVACY.md)
 - [29-second illustrated demo](media/fw-mem-guard-demo.mp4) · [Transcript](media/demo-transcript.html)
 - [Demo result](media/demo-result.json) · [Result and media provenance](media/demo-evidence.json)
 
-Version 0.3.7 is published as a pre-release in Marketplace and Open VSX for Windows x64, Mac Apple Silicon and Mac Intel; public downloads were verified against the approved packages. Native build/package checks passed; this is separate from installed GUI acceptance. Inside VS Code, run **FW Mem Guard: Open User Guide** for version-matched offline help.
+Version 0.6.0 targets Windows x64, macOS Apple Silicon and macOS Intel. New budgets use occupied region extents. See the installed guide and release notes for exact scope. Inside VS Code, run **FW Mem Guard: Open User Guide** for version-matched offline help.
 
-The video illustrates actual results from the bundled engine and reduced-report exporter; it is not a VS Code screen recording or an installation acceptance test. Its capture timestamp is fixed for repeatable presentation. All firmware data in it is the bundled example, not customer firmware.
+The archived video illustrates 0.3.4 candidate results from the bundled engine and reduced-report exporter; it is not a VS Code screen recording or an installation acceptance test. Its capture timestamp is fixed for repeatable presentation. All firmware data in it is the bundled example, not customer firmware.
 
 Support: `fwmemguard.support@gmail.com`. Public issues are visible to everyone: review diagnostic text and remove sensitive details before posting. Do not attach source, Map/ELF, credentials or customer artifacts.
 

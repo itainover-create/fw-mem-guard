@@ -1,0 +1,192 @@
+FW Mem Guard — Organization-Tier License, Version 1
+Copyright (c) 2026 Itai Novitarger. All rights reserved.
+
+Licensor: Itai Novitarger, Israel
+Contact: fwmemguard.support@gmail.com
+
+In this License, the Software means the supplied FW Mem Guard binaries and
+the Licensee means the individual or organization accepting these terms.
+
+1. LICENSE GRANT AND FREE USE
+
+(a) Definitions.
+"Organization" means a legal entity together with all of its Affiliates.
+"Affiliate" means an entity that controls, is controlled by, or is under
+common control with that entity, where "control" means ownership of more
+than 50% of the voting interests.
+"Qualifying Organization" means an Organization that, on a consolidated
+basis, has no more than 15 employees and less than USD 5,000,000 in annual
+revenue in its most recent completed fiscal year. If it has no completed
+fiscal year, revenue received since its formation is used. Eligibility is
+assessed at the time of use; employee count includes full-time and part-time
+employees, with each person counted once across the Organization.
+Government bodies and agencies, and entities controlled by them, are not
+Qualifying Organizations.
+"Documentation Site" means https://itainover-create.github.io/fw-mem-guard/,
+or a successor site announced on the then-current Documentation Site.
+"Covered Release" means a release package distributed with this License.
+"Free Period End Date" means June 30, 2027, at 23:59:59 UTC, or the latest
+later date published by the Licensor in a dated license-extension notice
+on the Documentation Site that expressly applies to this License.
+
+(b) Grant and permitted use.
+Subject to this License, the Licensor grants a worldwide, non-exclusive,
+non-transferable license to install and run Covered Releases for the
+Licensee's own purposes and the internal purposes of the Organization
+on whose behalf the Software is used, including proprietary and commercial
+firmware projects. Permitted use includes the VS Code extension on any
+number of workstations and the command-line tool, directly or through
+the FW Mem Guard GitHub Action, in internal, self-hosted, cloud-hosted
+and offline continuous-integration systems.
+This grant is subject to Section 3 and does not permit redistribution,
+modification, sublicensing or provision of the Software as a service
+except where separately permitted in this License or by applicable law.
+
+(c) Individuals and Qualifying Organizations.
+An individual using the Software for their own purposes, and a Qualifying
+Organization, may exercise the rights in subsection (b) free of charge
+and without a time limit while they qualify for this subsection.
+Use on behalf of an Organization is governed by subsection (e), even
+when the person operating the Software is a sole trader or independent
+consultant.
+An Organization that ceases to qualify may continue to exercise the rights
+in subsection (b) free of charge for 90 days after it ceases to qualify,
+or through the Free Period End Date, whichever is later. After that
+transition period, subsection (d) applies.
+
+(d) Other Organizations.
+Any other Organization may exercise the rights in subsection (b) free
+of charge through the Free Period End Date. After that date, subject to
+the transition period expressly permitted in subsection (c), continued
+use of Covered Releases by or on behalf of such an Organization requires
+a separate commercial license from the Licensor. This requirement also
+applies when the executable is obtained from an internal artifact server,
+cache, mirror or archive. Keeping an archival copy does not extend the
+right to execute it after that date.
+Unmodified release packages may be kept on internal artifact servers,
+caches and offline mirrors solely to install and run the Software as
+permitted by this License. Such storage does not grant redistribution
+rights to third parties.
+
+(e) Use on behalf of an Organization.
+Use by an individual, employee, contractor or consultant in the course of
+work performed for or on behalf of an Organization is use by that
+Organization. Eligibility is determined for that Organization, including
+its Affiliates, rather than solely for the person or consulting business
+operating the Software. An individual who works for multiple clients must
+assess eligibility separately for each Organization on whose behalf the
+Software is used.
+
+(f) Extension.
+The Licensor may extend, but not shorten, the Free Period End Date by
+publishing a dated notice on the Documentation Site identifying this
+License and the later date. An extension applies to all Covered Releases
+governed by this License, including previously obtained internal copies.
+It does not require a package update or an online activation check.
+The latest applicable later date remains effective even if the notice
+is subsequently replaced or removed. This provision does not change
+the terms of releases distributed under a different license.
+
+(g) No technical expiry enforcement.
+This Covered Release contains no license-expiry check, timer or other
+mechanism that stops or alters operation solely because the Free Period
+End Date passes. This does not remove the obligation to comply with the
+License and does not disable normal input, integrity or security checks.
+
+(h) Future features and products.
+Features, modules or products not included in this Covered Release may
+be offered under separate terms, including paid terms. This statement
+does not promise a particular feature, availability date or price.
+
+
+2. ORGANIZATIONS
+
+If you use the Software on behalf of an organization, this license is granted
+to that organization and covers use by its employees and contractors on its behalf.
+You must have authority to process the inputs and to install the tool.
+No firmware, source code or reports need to be sent to the Licensor. The Licensor
+acquires no ownership of your inputs, firmware or generated reports through use.
+
+3. RESTRICTED USES
+
+The following require a separate written agreement with the Licensor:
+  (a) distributing, sublicensing, selling or renting the Software, or any
+      copy of it, to any third party, except internal copies permitted
+      under Section 1(d);
+  (b) including the Software, in whole or in part, in a product, service
+      or tool provided to third parties, including any hosted or managed
+      service;
+  (c) modifying, adapting or creating derivative works of the Software;
+  (d) decompiling, disassembling or reverse engineering the Software,
+      except to the extent applicable law expressly permits it despite
+      this limitation;
+  (e) removing or altering any copyright, license or third-party notice.
+
+Reports and other outputs generated by the Software are not restricted.
+
+4. TERMINATION
+
+This license terminates automatically if you breach these terms. On
+termination you must stop using the Software. Reports and archival copies
+of outputs generated before termination may be retained.
+
+5. Scope and existing releases
+No rights to the proprietary FW Mem Guard engine source code are granted.
+Separately licensed Action wrapper code, examples, CPython and other third-party
+components retain their own licenses and notices; this text does not restrict
+rights granted under those separate licenses or mandatory applicable law.
+Packages previously supplied under other terms remain governed by those
+terms. This License is not retroactive.
+
+6. No warranty
+To the extent permitted by applicable law, the software is supplied AS IS, without
+warranty of any kind. You remain responsible for engineering review and release
+decisions. FW Mem Guard is not a safety certification or a replacement for your
+organization's verification and release processes. Nothing in this notice excludes
+rights or liabilities that cannot lawfully be excluded.
+
+7. LIMITATION OF LIABILITY
+
+To the maximum extent permitted by applicable law, in no event shall
+the Licensor be liable for any indirect, incidental, special,
+consequential or exemplary damages, including loss of profits, revenue,
+data or production, product recalls, or costs of substitute goods or
+services, arising out of or related to this License or the use of or
+inability to use the Software, even if advised of the possibility of
+such damages.
+
+To the maximum extent permitted by applicable law, the Licensor's total
+aggregate liability arising out of or related to this License shall not
+exceed the amounts actually paid by the Licensee to the Licensor for the
+Software during the twelve (12) months preceding the claim, or, if no
+amounts were paid, fifty U.S. dollars (USD 50).
+
+The Software is a development aid. The Licensee is solely responsible
+for verifying its results and for all release, certification and
+safety decisions concerning any firmware or product.
+
+Nothing in this License limits liability that cannot be limited under
+applicable law.
+
+8. GOVERNING LAW AND JURISDICTION
+
+This License is governed by the laws of the State of Israel, without
+regard to its conflict-of-laws rules. The competent courts of
+Tel Aviv-Jaffa shall have exclusive jurisdiction over any dispute
+arising out of or related to this License.
+
+9. VERSIONS AND FUTURE TERMS
+
+The terms distributed with each release package continue to govern that
+package, subject to the express Free Period End Date and extension
+provisions in Section 1. A later version may be released under different
+terms. This License does not grant free use of future releases or products
+supplied under separate terms. New terms do not replace the terms of
+previously supplied packages. Earlier packages under a different license
+are not made subject to this License's expiry date.
+
+10. FEEDBACK
+
+If you choose to send feedback, the Licensor may use it without
+restriction or obligation to you. Do not send source code, firmware files
+or confidential information.

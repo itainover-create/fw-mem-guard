@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CI setup: GitHub Actions, GitLab CI and Jenkins — FW Mem Guard</title><link rel="stylesheet" href="site.css"></head><body><header><div class="wrap nav"><a class="brand" href="index.html">FW Mem Guard</a><a href="TRY_IT.html">First comparison</a><a href="SUPPORT.html">Support</a></div></header><main class="doc-shell"><section class="section"><h1>CI setup: GitHub Actions, GitLab CI and Jenkins</h1><p>Version 0.6.0 uses occupied region extents for budget decisions. Baseline and current must both be recalculated. They may reach a different verdict without any change in the firmware files.</p><p>These examples use the same reviewed <code>.fwmg.json</code> as the extension. The runner must be Linux x64 with glibc 2.28+, Node.js 22 or 24, compatible libstdc++, tar and gzip. Provision the full checksum-verified CLI directory at <code>tools/fwmg</code> before the job, or use your internal read-only artifact cache. <code>tools/fwmg/fw-memguard</code> is the shipped launcher, not the native engine directly.</p>
+<p><strong>Release status:</strong> the 0.6.0 Linux x64 CLI and the matching GitHub Action release are not published yet. When they are, this page will list both release links and the archive SHA-256. Earlier CLI and Action releases keep their original terms and accounting, so their budget results can differ from the 0.6.0 extension. Pin an exact version and verify the archive against a separately reviewed SHA-256 before extraction; never replace a checksum mismatch with a network fallback. For the dedicated GitHub Action, pin a full reviewed Action commit and its source-pinned CLI version. Updating this guide does not update an older Action tag.</p>
+<pre><code>set -eu
+# Provisioning example; set these from the reviewed release record.
+: &quot;${FWMG_ARCHIVE:?Set path to the original downloaded or internal-mirror archive}&quot;
+: &quot;${FWMG_SHA256:?Set the independently reviewed SHA-256}&quot;
+printf &#x27;%s  %s\n&#x27; &quot;$FWMG_SHA256&quot; &quot;$FWMG_ARCHIVE&quot; | sha256sum --check -
+mkdir -p tools/fwmg
+tar -xzf &quot;$FWMG_ARCHIVE&quot; --strip-components=1 -C tools/fwmg
+node --version
+tools/fwmg/fw-memguard --help</code></pre>
+<p>Run the firmware build successfully first, retrieve a fixed reviewed baseline, and preserve the project-relative paths to all four files. Do not update baseline hashes to hide a failure. For Zephyr, select final <code>zephyr.map</code> + <code>zephyr.elf</code> within the same image. No firmware upload or board flashing is needed.</p>
+<h2>GitHub Actions</h2>
+<p>Add these steps after checkout, runner provisioning and your firmware build. <code>firmware.fwmg.json</code> is your reviewed project file.</p>
+<pre><code>- name: Check firmware memory budgets
+  shell: bash
+  run: tools/fwmg/fw-memguard compare firmware.fwmg.json --json &gt; fwmg-result.json
+- name: Retain comparison report
+  if: always()
+  uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+  with:
+    name: firmware-memory-result
+    path: fwmg-result.json
+    if-no-files-found: warn
+    retention-days: 7</code></pre>
+<p>The full JSON can contain internal object paths; keep CI report artifacts private and follow your organization&#x27;s retention policy. Configure this job as a required check in repository rules if it must block merging. Never run untrusted PR build commands with deployment credentials or a privileged <code>pull_request_target</code> workflow.</p>
+<h2>GitLab CI</h2>
+<p>Use a provisioned Linux x64 runner. The build job must make both final firmware files and the fixed baseline available to this job; adjust <code>needs</code> to your existing build job and its artifacts.</p>
+<pre><code>firmware_memory:
+  stage: test
+  needs: [firmware_build]
+  script:
+    - tools/fwmg/fw-memguard compare firmware.fwmg.json --json &gt; fwmg-result.json
+  artifacts:
+    when: always
+    paths: [fwmg-result.json]
+    expire_in: 1 week
+  allow_failure: false</code></pre>
+<h2>Jenkins Declarative Pipeline</h2>
+<p>Place this stage after your successful firmware build and baseline retrieval. <code>linux-x64</code> is your configured agent label; the CLI is provisioned on that agent.</p>
+<pre><code>stage(&#x27;Firmware memory budgets&#x27;) {
+  agent { label &#x27;linux-x64&#x27; }
+  steps {
+    sh &#x27;tools/fwmg/fw-memguard compare firmware.fwmg.json --json &gt; fwmg-result.json&#x27;
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: &#x27;fwmg-result.json&#x27;, allowEmptyArchive: true
+    }
+  }
+}</code></pre>
+<h2>Interpret the result</h2>
+<p>- Exit 0: configured total and growth budgets passed.</p>
+<p>- Exit 2: a valid comparison exceeded at least one budget.</p>
+<p>- Exit 1: input, validation or execution failure; not a memory-budget result.</p>
+<p><code>--json</code> writes structured comparison output to stdout; diagnostics use stderr. Input/runtime failures may leave stdout empty. Do not add <code>|| true</code> or drop the exit status through a pipeline. If intentionally rolling out in warning mode, preserve and explicitly distinguish exit 2 from exit 1; the dedicated Action exposes <code>result</code> and a warning-only option.</p>
+<p>Individuals using the tool for their own purposes, and qualifying non-government organizations with no more than 15 employees AND less than USD 5 million in annual revenue, may use this release free while eligible, including on proprietary projects and internal/offline CI. Government bodies and agencies, and entities controlled by them, do not qualify for this unlimited free-use category. Other organizations may use this release free through 30 June 2027 (23:59:59 UTC), or a later date published by the licensor. An organization that ceases to qualify has 90 days from that change or through the general free-period end date, whichever is later. Continued use after the applicable free period requires a commercial license, including execution from internal mirrors. There is no date-based execution block. Affiliates are counted together, and work by consultants on behalf of a client counts as that client's use. The packaged license contains the full definitions, restrictions and separate third-party terms; future modules may have separate terms. The MIT Action wrapper has its own license; the CLI it downloads is governed by the license shipped with that CLI version. Older versions retain their original terms.</p></section></main></body></html>
