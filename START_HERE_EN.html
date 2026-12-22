@@ -2,16 +2,16 @@
 <html lang="en" dir="ltr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FW Mem Guard 0.3.7 — Quick Start</title>
-<style>body{font:17px/1.65 system-ui,sans-serif;max-width:960px;margin:35px auto;padding:0 24px;color:#14283b;background:#f7f9fc}h1,h2{line-height:1.25}h2{margin-top:32px}pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:#e8eef5;padding:16px;border-radius:9px}code{font-family:Consolas,monospace}table{border-collapse:collapse;width:100%}td,th{border:1px solid #c8d2df;padding:8px;text-align:start}a{color:#1453a0}.note{border-inline-start:4px solid #d88b16;padding:12px;background:#fff2d8}li{margin:8px 0}</style>
-<body>
-<h1>FW Mem Guard 0.3.7 — Quick Start</h1>
+<title>FW Mem Guard 0.6.0 — Quick Start</title>
+<style>body{font:17px/1.65 system-ui,sans-serif;max-width:960px;margin:35px auto;padding:0 24px;color:#14283b;background:#f7f9fc}h1,h2{line-height:1.25}h2{margin-top:32px}pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:#e8eef5;padding:16px;border-radius:9px}code,kbd{font-family:Consolas,monospace;color:#14283b;background:#e8eef5}body{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td,th{border:1px solid #c8d2df;padding:8px;text-align:start}a{color:#1453a0}.note{border-inline-start:4px solid #d88b16;padding:12px;background:#fff2d8}li{margin:8px 0}</style>
+<body><p>This guide applies to 0.6.0. Earlier releases retain their packaged terms and accounting semantics.</p>
+<nav><a href="index.html">FW Mem Guard</a> · <a href="SUPPORT.html#high-contrast">Missing text in the offline guide?</a></nav><h1>FW Mem Guard 0.6.0 — Quick Start</h1><p>FW Mem Guard 0.6.0 uses the occupied range from each selected linker-region origin to its highest placement end for absolute and growth budgets, including leading and inter-section gaps. Initialized RAM also occupies its Flash load image where present. Separate section totals remain available; neither value measures runtime stack or heap peaks.</p>
 <p>
 <b>Help inside VS Code:</b> Open the Command Palette → <code>FW Mem Guard: Open User Guide</code>, then choose English or Support. No browser or internet connection is needed.</p>
 <p>
 <b>Publisher: FW Mem Guard — <code>fwmemguard</code>.</b> Extension ID: <code>fwmemguard.fw-mem-guard</code>. For a Mac VSIX install, uninstall the old <code>fw-mem-guard-pilot.fw-mem-guard</code> extension if installed; on other hosts, disable it. Use Open Project to reopen your existing project file. Previous workspace selections may not carry over. Project files remain unchanged.</p>
 <p>Install the VS Code extension, then compare completed firmware builds. No Python or separate installer is required.</p>
-<p>This guide accompanies the 0.3.7 packages for Windows x64, Mac Apple Silicon and Mac Intel. The extension and engine 0.2.1-pilot.1 have separate version numbers.</p>
+<p>This guide accompanies the 0.6.0 packages for Windows x64, Mac Apple Silicon and Mac Intel. The extension and engine 0.3.0 have separate version numbers.</p>
 <h2>1. Install the right package</h2>
 <h3>Mac: check VS Code before installing a VSIX</h3>
 <ol>
@@ -20,7 +20,7 @@
 <li>Open a folder you control and trust it. <b>Restricted Mode</b> disables FW Mem Guard; use <b>Workspaces: Manage Workspace Trust</b> for that folder.</li>
 <li>If installation or launch is blocked, send the <b>exact message</b> and the text from <b>Code &gt; About &gt; Copy</b>. Review the text for private information before sharing it.</li>
 </ol>
-<p>Search for <code>fwmemguard.fw-mem-guard</code> in VS Code Extensions and select the pre-release. For a supplied package, use Install from VSIX with the matching file below.</p>
+<p>Search for <code>fwmemguard.fw-mem-guard</code> in VS Code Extensions and select the stable version. For a supplied package, use Install from VSIX with the matching file below.</p>
 <table>
 <tr>
 <th>Computer</th>
@@ -29,23 +29,23 @@
 <tr>
 <td>Windows x64</td>
 <td>
-<code>fw-mem-guard-0.3.7-win32-x64.vsix</code>
+<code>fw-mem-guard-0.6.0-win32-x64.vsix</code>
 </td>
 </tr>
 <tr>
 <td>Mac Apple Silicon</td>
 <td>
-<code>fw-mem-guard-0.3.7-darwin-arm64.vsix</code>
+<code>fw-mem-guard-0.6.0-darwin-arm64.vsix</code>
 </td>
 </tr>
 <tr>
 <td>Mac Intel</td>
 <td>
-<code>fw-mem-guard-0.3.7-darwin-x64.vsix</code>
+<code>fw-mem-guard-0.6.0-darwin-x64.vsix</code>
 </td>
 </tr>
 </table>
-<p>For macOS packages, macOS 15 or later is required. In VS Code choose Extensions → … → Install from VSIX, select the matching file, and reload if requested. Confirm version 0.3.7. On WSL, choose the Windows package for the local Windows host.</p>
+<p>For macOS packages, macOS 15 or later is required. In VS Code choose Extensions → … → Install from VSIX, select the matching file, and reload if requested. Confirm version 0.6.0. On WSL, choose the Windows package for the local Windows host.</p>
 <p>If the binary is blocked by security policy, stop and share the error. Do not disable protections or change quarantine settings.</p>
 <h2>2. Run the example</h2>
 <p>Open a folder you control and trust it when prompted. Press Ctrl+Shift+P (Mac: Cmd+Shift+P) and run <b>FW Mem Guard: Run Demo</b>. Expected: BUDGET_EXCEEDED, engine exit 2. The example intentionally exceeds its limits and is not validation of your project.</p>
@@ -53,7 +53,7 @@
 <ol>
 <li>Run <b>Set Up / Update Project</b>.</li>
 <li>Select baseline.map + its matching baseline.elf, then current.map + its matching current.elf. Use successful completed builds and distinct baseline/current files.</li>
-<li>Review each Flash/RAM candidate: start/end addresses, capacity and coverage of VMA/run and LMA/load sections in both builds. A unique compatible region is suggested; confirm it explicitly. If multiple overlapping containers fit, choose explicitly. Unavailable choices name the uncovered section and address. One active region of each type is supported.</li>
+<li>Review each Flash/RAM candidate: start/end addresses, capacity and coverage of VMA/run and LMA/load sections in both builds. A unique compatible region is suggested; confirm it explicitly. If multiple overlapping containers fit, choose explicitly. Unavailable choices name the uncovered section and address. Select all appropriate banks when the project uses multiple regions.</li>
 <li>Enter maximum total bytes and allowed growth bytes for both regions. A growth limit of 0 forbids any positive growth; it does not disable checks.</li>
 <li>Review and choose Validate and Save. Use a new filename such as <code>board.fwmg.json</code>. One suffix is retained for new files. An existing file is never overwritten by new setup.</li>
 </ol>
@@ -83,9 +83,9 @@
 <p>After a completed comparison or Analyze, run <b>FW Mem Guard: Export Report for Sharing</b>. The report opens first in a new, unsaved editor tab; no report file is created on disk. Review its contents, then use <b>Save As</b> to save <code>result.fwmg-report.json</code> if you choose to share it. This command is available from version 0.3.2; it is absent from 0.3.1.</p>
 <p>The export includes memory totals, effective limits, result/context, component versions and capture time. It excludes paths, filenames, symbols, section names, addresses and input hashes. Usage and limits may still be sensitive. The extension does not upload it. If you attach it to a support email, your email provider and the recipient receive what you send. Share only what your organization permits.</p>
 <p>Demo reports remain labeled examples; Analyze has no budget verdict. A new project/profile operation clears the exportable result, including failure or cancellation. Help and Output preserve it. After a reload, run again. Previously opened or saved reports remain static snapshots and do not update automatically.</p>
-<h2>Limits and troubleshooting</h2>
+<h2>Upgrading to 0.6.0</h2><p><strong>Budgets now use the occupied range reported by the linker (correction).</strong> The same inputs can change from PASS to FAIL: 3,000 B of sections can occupy 6,096 B of CCM, exceeding a 4,096 B budget. Recompute both builds and inspect gaps; do not silently raise thresholds. Saved schema-1/schema-2 projects retain their limits and bank selections.</p><p>Sized ELF symbols explain contributions; inferred names and object fallback are marked. Merged-literal diagnostics can coexist with unchanged or zero residual bytes and do not by themselves fail a budget. The panel shows the largest 20 changes per bank and exact remainders; full-detail export retains every change. Legacy section totals remain in CLI JSON; use validated budget checks and extent fields for verdicts.</p><h2>Limits and troubleshooting</h2>
 <p>For support after a completed run, use <b>Export Report for Sharing</b>, review the new editor tab, then save and attach the reduced report to an email using the address on the Support page. A failed run has no new export: describe the error and review any diagnostic text before sending it. Do not attach Map/ELF files or source code.</p>
-<p>64 MiB per ELF; 32 MiB per Map. GNU Arm ELF32 little-endian + GNU ld. One or more explicit, non-overlapping Flash/RAM banks. Schema 2 adds per-bank budgets. Object/archive contribution ranges and unattributed residuals are available; symbol attribution is not. Linux CI uses a separate compiled CLI package; the VS Code extension still has no Linux-native package. No SSH, Containers or IAR/Keil. Full ELF files are read, including debug data; do not strip artifacts just to bypass validation limits.</p>
+<p>64 MiB per ELF; 32 MiB per Map. GNU Arm ELF32 little-endian + GNU ld. One or more explicit, non-overlapping Flash/RAM banks. Schema 2 adds per-bank budgets. Sized ELF symbols, marked inference or object fallback, and unattributed residuals explain contributions. Ambiguous ownership remains explicit. Linux CI uses a separate compiled CLI package; the VS Code extension still has no Linux-native package. No SSH, Containers or IAR/Keil. Full ELF files are read, including debug data; do not strip artifacts just to bypass validation limits.</p>
 <p>Mismatch: select Map/ELF from the same completed build. Missing/empty file: fix the build inputs and repeat. Existing project: Open Project, then Edit Budgets. Trust error: approve only a folder you control using Workspaces: Manage Workspace Trust. Open Output for full diagnostics.</p>
 <p>Manual Profile Comparison requires a reviewed engine JSON, not a .fwmg.json project, and is local-only. Guided WSL use does not require a UNC allowlist. For the optional local-window UNC route, allow only the specific WSL host in security.allowedUNCHosts and keep UNC restrictions enabled.</p>
 <!-- PUBLIC_SUPPORT_START -->
@@ -93,7 +93,7 @@
 <!-- PUBLIC_SUPPORT_END -->
 <p>While a previous read of the same URI remains pending, retries show an explicit error and do not start another transfer. After it settles and connectivity returns, retry reads fresh input.</p>
 <p>If the pending-read message persists, save your work and run Developer: Reload Window from the Command Palette. Reconnect to WSL, open the saved project and compare again. Reload resets extension state; it does not repair an unavailable connection.</p>
-<h2>Example and accounting</h2>
+<h2>Example and accounting</h2><p>Summary of the bundled demo (not verbatim terminal output):</p>
 <pre>BUDGET_EXCEEDED
 Configured budget exceeded.
 
@@ -101,14 +101,14 @@ FLASH  +51,200 bytes  (720,896 -&gt; 772,096)
 RAM  +27,136 bytes  (176,640 -&gt; 203,776)
 
 BUDGET CHECKS — effective limits for this run
-FLASH allocated sections: 772,096 &lt;= 1,048,576 bytes — OK
+FLASH occupied extent: 772,096 &lt;= 1,048,576 bytes — OK
 FLASH growth: 51,200 &gt; 16,384 bytes — EXCEEDED
-RAM allocated sections: 203,776 &lt;= 262,144 bytes — OK
+RAM occupied extent: 203,776 &lt;= 262,144 bytes — OK
 RAM growth: 27,136 &gt; 4,096 bytes — EXCEEDED
 
-Accounting: configured linker profile; allocated output-section bytes.
-Object/symbol attribution: not available in this manual-profile example.</pre>
+Budget basis: occupied region extent, including placement gaps.
+This summary shows the demo limits and values, not a full export.</pre>
 <p>Bundled demo data. The report prints each checked value and limit. Initialized RAM is counted once in RAM and once for its Flash load image. Heap/stack reservations are not measured runtime usage. Structural Map/ELF agreement does not establish common build provenance or an atomic snapshot. The separate Linux CLI uses the same saved-project validation; see the CLI guide.</p>
 <p>Support opens its own bundled page through Open User Guide → Support. Copy the support address into your email service; no reports, telemetry or firmware files are uploaded automatically.</p>
-<section><h2>Multiple banks and CI</h2><p>Project setup now supports explicit multiple Flash/RAM banks and per-bank budgets. The results panel includes conservative GNU object/archive contributions and unattributed bytes. See <a href="https://github.com/itainover-create/fw-mem-guard/releases/download/v0.3.7/CLI_CI.md">Linux CLI and CI instructions</a> for schema 2, the headless command and its release boundary.</p></section><section><h2>Zephyr file selection</h2><p>Choose the final <code>build/zephyr/zephyr.map</code> and <code>build/zephyr/zephyr.elf</code> from each completed build. Do not select <code>zephyr_pre0.*</code>, <code>zephyr_pre1.*</code> or other intermediate linker outputs. Use matching files from the same image and build. A custom build directory changes the parent path.</p></section></body>
+<section><h2>Multiple banks and CI</h2><p>Project setup now supports explicit multiple Flash/RAM banks and per-bank budgets. The results panel includes conservative GNU object/archive contributions and unattributed bytes. See <a href="CI_SETUP.html">Linux CLI and CI instructions</a> for schema 2, the headless command and its release boundary.</p></section><section><h2>Zephyr file selection</h2><p>Choose the final <code>build/zephyr/zephyr.map</code> and <code>build/zephyr/zephyr.elf</code> from each completed build. Do not select <code>zephyr_pre0.*</code>, <code>zephyr_pre1.*</code> or other intermediate linker outputs. Use matching files from the same image and build. A custom build directory changes the parent path.</p></section><section><h2>Free use in 0.6.0</h2><p>Individuals using the tool for their own purposes, and qualifying non-government organizations with no more than 15 employees AND less than USD 5 million in annual revenue, may use this release free while eligible, including on proprietary projects and internal/offline CI. Government bodies and agencies, and entities controlled by them, do not qualify for this unlimited free-use category. Other organizations may use this release free through 30 June 2027 (23:59:59 UTC), or a later date published by the licensor. An organization that ceases to qualify has 90 days from that change or through the general free-period end date, whichever is later. Continued use after the applicable free period requires a commercial license, including execution from internal mirrors. There is no date-based execution block. Affiliates are counted together, and work by consultants on behalf of a client counts as that client's use. The packaged license contains the full definitions, restrictions and separate third-party terms; future modules may have separate terms.</p><p>Earlier packages retain their original terms.</p></section></body>
 </html>

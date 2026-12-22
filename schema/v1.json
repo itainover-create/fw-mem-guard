@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://itainover-create.github.io/fw-mem-guard/schema/v1.json",
-  "title": "FW Mem Guard compare CLI JSON v1",
+  "title": "FW Mem Guard compare CLI JSON v1 (additive minor 1)",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -9,6 +9,24 @@
     },
     "schema_version": {
       "const": 1
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "license": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^LicenseRef-[A-Za-z0-9.-]+$"},
+        "version": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      },
+      "required": ["id", "version", "sha256"],
+      "additionalProperties": true
     },
     "status": {
       "enum": [
@@ -165,6 +183,134 @@
         "unattributed"
       ],
       "additionalProperties": true
+    },
+    "schemaMinor": {
+      "enum": [
+        1,
+        2,
+        3
+      ]
+    },
+    "schema_minor": {
+      "enum": [
+        1,
+        2,
+        3
+      ]
+    },
+    "budget_basis": {
+      "const": "region_extent"
+    },
+    "extent_totals": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "$ref": "#/$defs/usage"
+        },
+        "current": {
+          "$ref": "#/$defs/usage"
+        },
+        "delta": {
+          "$ref": "#/$defs/pair"
+        }
+      },
+      "required": [
+        "baseline",
+        "current",
+        "delta"
+      ]
+    },
+    "regions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "memory": {
+            "enum": [
+              "flash",
+              "ram"
+            ]
+          },
+          "origin": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baseline": {
+            "type": "object"
+          },
+          "current": {
+            "type": "object"
+          },
+          "delta": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "memory",
+          "origin",
+          "capacity",
+          "baseline",
+          "current",
+          "delta"
+        ]
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "build": {
+            "enum": [
+              "baseline",
+              "current"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "build"
+        ]
+      }
+    },
+    "memory_attribution": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "type": "array"
+        },
+        "current": {
+          "type": "array"
+        },
+        "changes": {
+          "type": "array"
+        },
+        "moved": {
+          "type": "array"
+        },
+        "summary": {
+          "type": "object",
+          "required": [
+            "baseline",
+            "current"
+          ]
+        }
+      },
+      "required": [
+        "changes",
+        "moved"
+      ]
     }
   },
   "required": [
@@ -201,6 +347,95 @@
         "properties": {
           "violations": {
             "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "schema_minor"
+        ]
+      },
+      "then": {
+        "required": [
+          "schemaMinor",
+          "budget_basis",
+          "extent_totals",
+          "regions",
+          "diagnostics"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "schema_minor"
+        ],
+        "properties": {
+          "schema_minor": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "schemaMinor": {
+            "const": 1
+          },
+          "memory_attribution": {
+            "required": [
+              "baseline",
+              "current"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "schema_minor"
+        ],
+        "properties": {
+          "schema_minor": {
+            "const": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "schemaMinor": {
+            "const": 2
+          },
+          "memory_attribution": {
+            "required": [
+              "summary"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "schema_minor"
+        ],
+        "properties": {
+          "schema_minor": {
+            "const": 3
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "schemaMinor": {
+            "const": 3
+          },
+          "memory_attribution": {
+            "required": [
+              "summary"
+            ]
           }
         }
       }

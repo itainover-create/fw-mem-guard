@@ -1,4 +1,4 @@
-# FW Mem Guard — data handling
+# FW Mem Guard 0.6.0 — data handling
 
 The bundled engine executes locally on the VS Code desktop host. FW Mem Guard has no telemetry client, account, license server or cloud upload feature.
 

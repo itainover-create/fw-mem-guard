@@ -26,7 +26,7 @@ jobs:
       - name: Stage public documentation only
         run: |
           mkdir site
-          cp CLI_JSON.md index.html TRY_IT.html COMPARE_FIRMWARE_BUILDS.html FIRMWARE_MEMORY_BUDGETS.html REAL_FIRMWARE.html START_HERE_EN.html SUPPORT.html PRIVACY.html site.css robots.txt site/
+          cp CI_SETUP.html SUPPORTED_INPUTS.html LICENSE.txt CLI_JSON.md index.html TRY_IT.html COMPARE_FIRMWARE_BUILDS.html FIRMWARE_MEMORY_BUDGETS.html REAL_FIRMWARE.html START_HERE_EN.html SUPPORT.html PRIVACY.html site.css robots.txt site/
           if [ -f sitemap.xml ]; then cp sitemap.xml site/; fi
           mkdir site/samples
           mkdir site/schema
