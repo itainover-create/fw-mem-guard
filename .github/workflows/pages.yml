@@ -35,7 +35,7 @@ jobs:
             cp "samples/$asset" site/samples/
           done
           mkdir site/media
-          for asset in icon.png store-hero.png demo-poster.png demo-preview.gif fw-mem-guard-demo.mp4 demo-en.vtt demo-transcript.html demo-result.json demo-output.txt demo-evidence.json; do
+          for asset in results-panel.png icon.png store-hero.png demo-poster.png demo-preview.gif fw-mem-guard-demo.mp4 demo-en.vtt demo-transcript.html demo-result.json demo-output.txt demo-evidence.json; do
             cp "media/$asset" site/media/
           done
           if [ -f screenshots/guided-setup.png ]; then
