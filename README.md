@@ -10,18 +10,18 @@
 These are allocated-memory checks on exact paired builds, not hardware execution or blanket certification of all boards, IDEs, Zephyr configurations or nRF Connect SDK. [Evidence and file selection](https://itainover-create.github.io/fw-mem-guard/REAL_FIRMWARE.html#zephyr).
 
 
-**VS Code extension:** Windows x64; macOS 15+ on Apple Silicon or Intel. **Linux x64:** separate CLI / CI package targeting glibc 2.28+, tested on Rocky Linux 8 and Ubuntu 24.04 with Node.js 22 and 24; no Linux VSIX. The 0.6.0 CLI is not published yet; the [CI guide](https://itainover-create.github.io/fw-mem-guard/CI_SETUP.html) lists its requirements.
+**VS Code extension:** Windows x64; macOS 15+ on Apple Silicon or Intel. **Linux x64:** separate CLI / CI package targeting glibc 2.28+, tested on Rocky Linux 8 and Ubuntu 24.04 with Node.js 22 and 24; no Linux VSIX. The compiled CLI is available from the public v0.6.0 release.
 
 **Your build grew. Know by how much.** Compare firmware Flash/RAM and check your chosen budgets locally in VS Code.
 
-![Illustrated bundled demo result](media/store-hero.png)
+![Installed extension running the bundled demo, with two intentional growth violations](media/results-panel.png)
 
 **[Download the 29-second demo video](https://raw.githubusercontent.com/itainover-create/fw-mem-guard/main/media/fw-mem-guard-demo.mp4)**, then open it in your video player. The guides below can be read directly on GitHub without downloading HTML files.
 
-This repository contains public documentation and illustrated demo media only. The extension implementation is maintained separately.
+This repository contains public documentation, an actual results screenshot and illustrated demo media. The extension implementation is maintained separately.
 
 - [Open the public website and watch the demo](https://itainover-create.github.io/fw-mem-guard/)
-- [Install the stable release](https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard) · [Open VSX](https://open-vsx.org/extension/fwmemguard/fw-mem-guard) · [CI guide](https://itainover-create.github.io/fw-mem-guard/CI_SETUP.html)
+- [Install the stable release](https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard) · [Open VSX](https://open-vsx.org/extension/fwmemguard/fw-mem-guard) · [Linux CLI](https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0)
 - [English quick start](START_HERE_EN.md)
 
 - [Support](SUPPORT.md) · [Privacy](PRIVACY.md)
