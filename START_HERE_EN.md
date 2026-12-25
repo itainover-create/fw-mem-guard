@@ -41,7 +41,7 @@ PASS / exit 0 means all configured comparison budgets passed. BUDGET_EXCEEDED / 
 
 Exact verified configurations: MicroPython v1.24.1 NUCLEO_F411RE and Zephyr v3.7.0 qemu_cortex_m3 with GNU Arm. A separate owner check covered the installed STM32CubeIDE 2.2.0 GNU Tools for STM32 14.3.rel1 toolchain; this does not test every IDE configuration, MCUXpresso or nRF Connect SDK. No whole-family certification is implied.
 
-[Detailed English guide](START_HERE_EN.html) · [CLI/CI guide](https://itainover-create.github.io/fw-mem-guard/CI_SETUP.html) · [GitHub Action](https://github.com/itainover-create/fw-mem-guard-action)
+[Detailed English guide](START_HERE_EN.html) · [CLI/CI guide](https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0) · [GitHub Action](https://github.com/itainover-create/fw-mem-guard-action)
 
 ## Feedback
 
