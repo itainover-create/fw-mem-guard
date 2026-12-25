@@ -21,5 +21,6 @@
 <p>After another completed rebuild, run <code>Compare Builds</code> or <code>Repeat Last Comparison</code>. Current input bytes are read again. Keep the baseline fixed unless you deliberately update it. Use <code>Open Project</code> after reopening VS Code.</p>
 <h2>Start with a reproducible reference</h2>
 <p>The <a href="REAL_FIRMWARE.html">MicroPython F411 example</a> grows Flash by 8,240 bytes and RAM by 4,096 bytes. Its download includes original firmware, rebuild instructions, licenses, section references and raw verification evidence. Rebuilding checks allocated section addresses and sizes; it does not claim byte-identical ELF output.</p>
+<p>Practice: <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/docs/02-const-load-image.md">Lab 02, const and the load image</a>. A lookup table moves into RAM while the Flash total stays the same.</p>
 <p>Next: <a href="FIRMWARE_MEMORY_BUDGETS.html">Choose and test memory budgets</a> · <a href="TRY_IT.html">First comparison</a> · <a href="SUPPORT.html">Troubleshooting</a>.</p>
 <p class="fine">The results panel separates allocated section totals from the extent used for budgets. It identifies sized ELF symbols where possible, labels inferred map names and retains unexplained bytes. No automatic upload or telemetry.</p></main></body></html>

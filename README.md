@@ -23,6 +23,7 @@ This repository contains public documentation, an actual results screenshot and 
 - [Open the public website and watch the demo](https://itainover-create.github.io/fw-mem-guard/)
 - [Install the stable release](https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard) · [Open VSX](https://open-vsx.org/extension/fwmemguard/fw-mem-guard) · [Linux CLI](https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0)
 - [English quick start](START_HERE_EN.md)
+- [Firmware memory labs](https://github.com/itainover-create/fw-mem-guard-labs): three code-review exercises with ready MAP and ELF files
 
 - [Support](SUPPORT.md) · [Privacy](PRIVACY.md)
 - [29-second illustrated demo](media/fw-mem-guard-demo.mp4) · [Transcript](media/demo-transcript.html)
