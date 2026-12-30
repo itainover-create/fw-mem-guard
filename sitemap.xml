@@ -11,4 +11,9 @@
 <url><loc>https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html</loc></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/CI_SETUP.html</loc></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/SUPPORTED_INPUTS.html</loc></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/stm32-ccm-ram-budget.html</loc></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html</loc></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html</loc></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html</loc></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html</loc></url>
 </urlset>

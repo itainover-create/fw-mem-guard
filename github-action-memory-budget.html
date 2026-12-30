@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Actions firmware memory budgets: a one-byte test | FW Mem Guard</title><meta name="description" content="Fail a GitHub check when firmware Flash or RAM grows past its budget. See a one-byte MicroPython test in strict and warning mode, with Action 0.6.1.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="website">
+<meta property="og:title" content="GitHub Actions firmware memory budgets: a one-byte test | FW Mem Guard"><meta property="og:description" content="Fail a GitHub check when firmware Flash or RAM grows past its budget. See a one-byte MicroPython test in strict and warning mode, with Action 0.6.1.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/review-labs.png"><meta property="og:image:alt" content="FW Mem Guard: three STM32 firmware memory labs">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html#page",
+      "url": "https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html",
+      "name": "GitHub Actions firmware memory budgets: a one-byte test | FW Mem Guard",
+      "description": "Fail a GitHub check when firmware Flash or RAM grows past its budget. See a one-byte MicroPython test in strict and warning mode, with Action 0.6.1.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "FW Mem Guard",
+        "url": "https://itainover-create.github.io/fw-mem-guard/"
+      }
+    }
+  ]
+}</script>
+<script src="review.js" defer></script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="index.html#labs">Labs</a><a href="firmware-memory-demo.html">Watch</a><a href="github-action-memory-budget.html">CI proof</a><a href="SUPPORTED_INPUTS.html">Compatibility</a><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard" class="install">Install in VS Code</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><span class="tag">Verified example / GitHub Action 0.6.1 · Linux CLI 0.6.0</span><h1>Same build. One byte. <em>Different verdict.</em></h1><p class="lede">RAM growth stays at 4,096 bytes. Change only the allowance to see the exact evidence a reviewer now gets.</p><div class="actions"><a href="https://github.com/itainover-create/fw-mem-guard-action/actions/runs/51785386099/job/160094238826" class="btn">Inspect the original run</a><a href="CI_SETUP.html">Set up your own check</a></div></div></div>
+<article class="wrap story"><h2>What ran on 25 December 2026</h2><p>The <a href="https://github.com/itainover-create/fw-mem-guard-action/actions/runs/51785386099">public acceptance job</a> checked out the source pinned below. It checked the <a href="samples/micropython-f411-v1.24.1.zip">MicroPython v1.24.1 NUCLEO_F411RE sample</a> and the released <a href="https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0">CLI archive</a> by SHA-256. The <a href="https://github.com/itainover-create/fw-mem-guard-action/blob/5cf5847ff3301d18d3d860bbf7074ac6a80483f5/public-smoke.js">test harness</a> called the Action implementation directly. It expected both positive and negative outcomes, so the overall job passed. It tested the Action itself, not a pull request.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="One pair, four comparisons and an error control"><table><caption>One pair, four comparisons and an error control</caption><thead><tr><th scope="col">RAM limit</th><th scope="col">Mode</th><th scope="col">CLI exit</th><th scope="col">Action return</th></tr></thead><tbody><tr><th scope="row">4,096 B</th><td>Strict</td><td>0</td><td>Pass</td></tr><tr><th scope="row">4,095 B</th><td>Strict</td><td>2</td><td>Budget failure</td></tr><tr><th scope="row">4,095 B</th><td>Warning</td><td>2</td><td>Warning only</td></tr><tr><th scope="row">4,096 B</th><td>Restored</td><td>0</td><td>Pass</td></tr><tr><th scope="row">Bad baseline hash</th><td>Control</td><td>1</td><td>Error</td></tr></tbody></table></div>
+<p>Two lines from the run, timestamps removed:</p><pre tabindex="0"><code>FW Mem Guard: OK RAM growth, all regions: actual 4,096 B, limit 4,096 B
+FW Mem Guard: EXCEEDED RAM growth, all regions: actual 4,096 B, limit 4,095 B, over by 1 B</code></pre>
+<section class="meter" data-calculator hidden>
+<span class="tag">What if? / Local calculation</span><h3>Test that one-byte boundary</h3>
+<div class="fields"><label>Measured value<select><option value="4096">RAM growth · 4,096 B</option></select></label><label>Limit in bytes<input type="number" value="4095" min="0" max="1048576" step="1" required></label></div>
+<div class="actions"><button type="button" data-set="0">Match the value</button><button type="button" data-set="-1">One byte below</button><button type="button" data-set="reset">Reset</button></div>
+<output aria-live="polite"></output><p class="small">One check only. This recomputes the inequality from the recorded measurements. It does not run the tool, edit a project or start CI.</p></section>
+<h2>Repeat the comparison without CI</h2><p>Use the <a href="TRY_IT.html">MicroPython guided example</a>. Select FLASH, not FLASH_TEXT, and RAM. Enter the Flash total and growth limits as 524288 and 8240; RAM as 114688 and 4096. Run the comparison. Change only RAM growth to 4095, then restore 4096. Keep the baseline fixed. This demonstrates the three verdicts locally, not the wrapper’s warning mode.</p>
+<h2>Use the reviewed pin after linking</h2><p>Step fragment for a Linux x64 job. Provision the saved project and all four matching files first. Use a trusted baseline and budgets, and restrict permissions to read-only contents. To block merges, add a branch rule that requires this check, then test it with one failing and one passing pull request. The report path must not exist. Review log visibility: linker region names appear in the log and job summary.</p>
+<pre tabindex="0"><code>- name: Check the firmware budget
+  uses: itainover-create/fw-mem-guard-action@5cf5847ff3301d18d3d860bbf7074ac6a80483f5
+  with:
+    project: firmware.fwmg.json
+    version: '0.6.0'
+    fail-on-budget-exceeded: 'true'
+    report: fwmg-result.json</code></pre>
+<p>Action <a href="https://github.com/itainover-create/fw-mem-guard-action/releases/tag/v0.6.1">v0.6.1</a> · CLI 0.6.0 SHA-256: <code>446158f79173cfaa78f77691c5cee55bcf4bc145a5ff8908816ac4b8a382ca13</code>. Do not upload raw reports by default. <a href="CI_SETUP.html">Runner requirements and CI setup</a> · <a href="action-evidence.json">Check versions and evidence</a>.</p><a href="TRY_IT.html#your-builds" class="btn">Compare two builds from my project</a></article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><p>VS Code extension 0.6.0 · Windows x64 and macOS 15+ (Apple Silicon or Intel). Linux x64: separate CLI 0.6.0, no VSIX. Action 0.6.1 runs CLI 0.6.0.</p>
+<nav aria-label="Resources"><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard">VS Marketplace</a><a href="https://open-vsx.org/extension/fwmemguard/fw-mem-guard">Open VSX</a><a href="https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0">Linux CLI</a><a href="TRY_IT.html">First comparison</a><a href="START_HERE_EN.html">Guide</a><a href="CI_SETUP.html">CI setup</a><a href="REAL_FIRMWARE.html">Real firmware</a><a href="SUPPORT.html">Support</a><a href="PRIVACY.html">Privacy</a><a href="LICENSE.txt">License terms</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav>
+<p>Use authorized inputs only. Review even reduced reports before sharing. Send a sanitized result or blocker to <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>. Please leave files, paths and private symbols out.</p></div></footer></body></html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much Flash does printf float add with newlib-nano? | FW Mem Guard</title><meta name="description" content="A measured STM32F407 example: +13,468 bytes with float, +32 with integer tenths. Trace 48 hidden bytes, then put the limit in CI.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="How much Flash does printf float add with newlib-nano? | FW Mem Guard"><meta property="og:description" content="A measured STM32F407 example: +13,468 bytes with float, +32 with integer tenths. Trace 48 hidden bytes, then put the limit in CI.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/review-lab-03.png"><meta property="og:image:alt" content="One decimal place. How much Flash? +13,468 B Flash for the float change">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html#page",
+      "url": "https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html",
+      "name": "How much Flash does printf float add with newlib-nano? | FW Mem Guard",
+      "description": "A measured STM32F407 example: +13,468 bytes with float, +32 with integer tenths. Trace 48 hidden bytes, then put the limit in CI.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "FW Mem Guard",
+        "url": "https://itainover-create.github.io/fw-mem-guard/"
+      }
+    },
+    {
+      "@type": "Article",
+      "headline": "How much Flash does printf float add with newlib-nano?",
+      "description": "A measured STM32F407 example: +13,468 bytes with float, +32 with integer tenths. Trace 48 hidden bytes, then put the limit in CI.",
+      "mainEntityOfPage": "https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html",
+      "author": {
+        "@type": "Organization",
+        "name": "FW Mem Guard",
+        "url": "https://itainover-create.github.io/fw-mem-guard/"
+      },
+      "image": [
+        "https://itainover-create.github.io/fw-mem-guard/media/review-lab-03.png"
+      ],
+      "inLanguage": "en",
+      "citation": "https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/03-flash-growth-ci.md"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Firmware labs",
+          "item": "https://itainover-create.github.io/fw-mem-guard/#labs"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lab 03",
+          "item": "https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html"
+        }
+      ]
+    }
+  ]
+}</script>
+<script src="review.js" defer></script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="index.html#labs">Labs</a><a href="firmware-memory-demo.html">Watch</a><a href="github-action-memory-budget.html">CI proof</a><a href="SUPPORTED_INPUTS.html">Compatibility</a><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard" class="install">Install in VS Code</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><nav aria-label="Breadcrumb"><a href="index.html#labs">Firmware labs</a> / Lab 03</nav><h1>How much Flash does printf float add with newlib-nano?</h1><p class="lede">Two ways to print 23.5 C. One adds 13,468 bytes to Flash. The other adds 32. The address gap is part of the story.</p><p class="small">FW Mem Guard engineering · STM32F407VGT6 · Static comparison · No board or compiler required</p><div class="actions"><a href="#start" class="btn">Try it now</a><a href="#analysis">Read the investigation</a><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/regression/firmware.map#L787-L835">Inspect the MAP</a></div></div></div>
+<article class="wrap story"><nav class="steps" aria-label="Steps in this lab"><a href="#challenge">The challenge</a><a href="#predict">Predict</a><a href="#start">Run it</a><a href="#analysis">Evidence</a><a href="#fix">Fix it</a><a href="#ci">In CI</a><a href="#own">Your own build</a></nav>
+<p class="tag">The challenge</p><h2 id="challenge">45,388 bytes of Flash still free. Should this change merge?</h2><p>A temperature logger prints <code>235 tenths</code> and the review asks for <code>23.5 C</code>. The image fits its 64 KiB slot. The team lets one change add at most 4,096 bytes.</p>
+<p class="tag">Predict the result</p><h2 id="predict">What does one decimal place cost?</h2><p>The quick patch prints with <code>%.1f</code> and links the newlib-nano float formatter. Write down a number of bytes before you look.</p>
+<details><summary>Show the measured answer</summary><p>13,468 B of Flash, or 9,372 B over the allowance. The same text printed from integer tenths adds 32 B.</p></details>
+<div class="quick" id="start"><span class="tag">Run the experiment / Lab 03</span><h2>Run it on your computer</h2><p><strong>No board, debug probe or Arm compiler needed.</strong> The lab compares files that are already linked.</p>
+<p>Goal: distinguish a per-change limit from the application slot. Start with the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/regression/firmware.map#L787-L835">linked MAP excerpt</a> for a no-install review, or follow these steps.</p>
+<ol><li><a href="https://github.com/itainover-create/fw-mem-guard-labs/archive/451ddc758a108e71845d4311f2272d2d241b62af.zip">Download the pinned labs ZIP</a> and extract the entire folder. The examples contain final MAP and ELF files. <strong>Do not flash them.</strong></li>
+<li>Install <a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard">FW Mem Guard for VS Code</a> or use <a href="https://open-vsx.org/extension/fwmemguard/fw-mem-guard">Open VSX</a> on Windows x64 or macOS 15+. Open the extracted root. Review the files before granting workspace trust. No Python or cross-compiler is needed for the extension.</li>
+<li>Press <kbd>Ctrl+Shift+P</kbd> (Mac: <kbd>Cmd+Shift+P</kbd>). Run <strong>FW Mem Guard: Open Project</strong> and select <code>lab-03-printf-float/projects/saved/regression.fwmg.json</code>. Run <strong>FW Mem Guard: Compare Builds</strong> if a comparison is not already visible.</li>
+<li>Expect <strong>BUDGET_EXCEEDED</strong>: The FLASH bank grew by 13,468 B against 4,096 B. The image still fits its 65,536 B slot. Locate <code>_dtoa_r</code> in the result and check the MAP. Repeat with <code>lab-03-printf-float/projects/saved/fixed.fwmg.json</code>. Expect <strong>PASS</strong>: Flash growth 32 B against 4,096 B. Both comparisons use the same original baseline.</li></ol>
+<p class="small">If the baseline is missing or a hash differs, re-extract the full folder. Do not rewrite the hashes. <a href="SUPPORT.html">Troubleshoot setup</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/images/lab03-growth.png">Original VS Code result</a>.</p>
+<details id="linux"><summary>Linux x64: run both projects from the command line</summary><p>Use Node.js 22 or 24 and the verified <a href="https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0">0.6.0 CLI archive</a>. Follow <a href="CI_SETUP.html">the provisioning steps</a> to put the unpacked CLI under <code>tools/fwmg</code> at the extracted labs root. Run from that root. The shell checks both statuses.</p>
+<pre tabindex="0"><code>set -eu
+status=0
+tools/fwmg/fw-memguard compare 'lab-03-printf-float/projects/saved/regression.fwmg.json' --json || status=$?
+test &quot;$status&quot; -eq 2 || { echo &quot;Expected budget exit 2, got $status&quot; &gt;&amp;2; exit 1; }
+tools/fwmg/fw-memguard compare 'lab-03-printf-float/projects/saved/fixed.fwmg.json' --json</code></pre>
+<p>Expected exits: 2, then 0. Exit 1 indicates a setup or input error. No board or firmware compilation is involved.</p></details></div>
+<section class="meter" data-calculator hidden>
+<span class="tag">What if? / Local calculation</span><h3>Change the Flash growth limit</h3>
+<div class="fields"><label>Measured value<select><option value="13468">Regression · 13,468 B</option><option value="32">Fix · 32 B</option></select></label><label>Limit in bytes<input type="number" value="4096" min="0" max="1048576" step="1" required></label></div>
+<div class="actions"><button type="button" data-set="0">Match the value</button><button type="button" data-set="-1">One byte below</button><button type="button" data-set="reset">Reset</button></div>
+<output aria-live="polite"></output><p class="small">One check only. This recomputes the inequality from the recorded measurements. It does not run the tool, edit a project or start CI.</p></section>
+<p class="tag">Understand the evidence</p><h2 id="analysis">A 64 KiB slot is a poor review threshold</h2>
+<p>A logger stores temperature as signed tenths of a degree. The old display printed <code>235 tenths</code>. The review asks for <code>23.5 C</code>. A developer converts the sample to a double, uses <code>%.1f</code> and enables the floating-point formatter. The new image fits its slot with 45,388 bytes left. Would you approve it?</p>
+<p>The team has two different questions. Does this image fit the 65,536 B application slot? And does this change stay within the 4,096 B growth allowance for the FLASH bank? The hardware has more Flash than the slot; the slot is a project policy. The <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/projects/saved/regression.fwmg.json">saved project</a> also has an aggregate limit. Check the row for the <strong>FLASH bank</strong> rather than reading the first green Flash row.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Compare each image to the same baseline · bytes"><table><caption>Compare each image to the same baseline · bytes</caption><thead><tr><th scope="col">Variant</th><th scope="col">Flash extent</th><th scope="col">Growth</th><th scope="col">SRAM</th><th scope="col">Growth check</th></tr></thead><tbody><tr><th scope="row">Original</th><td>6,680</td><td>0</td><td>696</td><td>Pass</td></tr><tr><th scope="row">Float</th><td>20,148</td><td>+13,468</td><td>1,060</td><td>9,372 over</td></tr><tr><th scope="row">Integer tenths</th><td>6,712</td><td>+32</td><td>696</td><td>Pass</td></tr></tbody></table></div>
+<figure><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/images/lab03-growth.png"><img src="media/lab-03-flash-growth-over-budget.png" width="1280" height="578" loading="lazy" alt="Budget table: FLASH total usage is OK at 20,148 of 65,536 bytes, while growth of the FLASH bank is marked EXCEEDED at 13,468 of 4,096 bytes"></a><figcaption>The image fits the slot. The growth of the FLASH bank does not fit its allowance. FW Mem Guard 0.6.0 in VS Code, cropped to the budget table. <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/images/lab03-growth.png">Open the full screenshot</a>.</figcaption></figure>
+<p><a href="firmware-memory-demo.html">Watch the 42-second Lab 03 walkthrough</a> or inspect the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/src/logger.c">three formatting branches</a>. These figures describe this exact newlib-nano build, not a portable price tag for <code>%f</code>. In a program that already uses decimal floating-point conversion, the next call can have a very different marginal cost.</p>
+<h2>Trace the archive members, then the symbols</h2>
+<p>The patch changes both the source and how the program links. Compare the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/baseline/tools.txt">original tool output</a> with the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/regression/tools.txt">regression output</a>. Look for <code>-u _printf_float</code> in the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/scripts/build.py">build recipe</a>. The <a href="https://github.com/ARM-software/toolchain-gnu-bare-metal/blob/master/readme.txt">Arm toolchain notes</a> describe how to pull in floating-point formatting with newlib-nano. Start at the archive-selection entries near the top of the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/regression/firmware.map">regression MAP</a> and follow the references, rather than attributing the entire change to a single call site.</p>
+<pre tabindex="0"><code>arm-none-eabi-nm -S --size-sort artifacts/regression/firmware.elf
+arm-none-eabi-objdump -h artifacts/baseline/firmware.elf
+arm-none-eabi-objdump -h artifacts/regression/firmware.elf</code></pre>
+<p>The <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/regression/firmware.map#L824-L840">linked formatter and conversion code</a> includes <code>_dtoa_r</code> (3,756 B) and <code>_printf_float</code> (1,324 B). Those two sizes sum to 5,080 B. They are leads, not the entire delta. Count covered address ranges once: several names can refer to one implementation, and one entry point can start inside another symbol.</p>
+<h2 id="gap">Where the other 48 bytes went</h2>
+<p>The original section sum for Flash is 6,672 B. The new one is 20,092 B. Subtraction gives <strong>13,420 B</strong>. Why does the growth check say <strong>13,468 B</strong>? Put the two MAP files side by side and inspect the space immediately after the eight-byte vectors.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="End-exclusive addresses in the GNU ld MAP"><table><caption>End-exclusive addresses in the GNU ld MAP</caption><thead><tr><th scope="col">Image</th><th scope="col">Vectors end</th><th scope="col">Text starts</th><th scope="col">Gap</th></tr></thead><tbody><tr><th scope="row"><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/baseline/firmware.map#L462-L470">Original</a></th><td>0x08000008</td><td>0x08000010</td><td>8 B</td></tr><tr><th scope="row"><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/regression/firmware.map#L787-L795">Float</a></th><td>0x08000008</td><td>0x08000040</td><td>56 B</td></tr></tbody></table></div>
+<p>The gap grew by 48 B. Add 56 − 8 to the section delta and the numbers agree exactly. This is why summing symbols, checking the file length and measuring from the region origin to the last occupied end are different operations.</p>
+<p class="tag">Fix it</p><h2 id="fix">Keep the digit, skip the general conversion</h2>
+<p>The sensor already supplies signed integer tenths. Widen the 16-bit input to a type that can hold its positive magnitude before negating it. Print the sign separately, then the magnitude divided by ten, a point and the remainder. Otherwise, <code>-5</code> can turn into <code>0.5</code> instead of <code>-0.5</code>. The lowest sample, <code>-32768</code>, must display as <code>-3276.8</code>. Check negative, zero and maximum inputs as well as the attractive positive example.</p>
+<p>Remove the float link requirement only if no other format needs it. The integer build adds 32 B, saving 13,436 B relative to the float version. This is an equivalent representation for a particular input contract, not a replacement for arbitrary floating-point rounding. Check actual device output and timing separately.</p>
+<p class="tag">Put the limit in CI</p><h2 id="ci">Let the build job ask the question</h2>
+<p>The same comparison runs after every build. It ends with exit 2 for the float build and exit 0 for the integer build, so only the change that breaks the growth limit fails. The log names the bank and both numbers:</p>
+<pre tabindex="0"><code>FLASH [FLASH] growth: 13,468 &gt; 4,096 bytes — EXCEEDED</code></pre>
+<p>Keep the baseline and the budgets under review, so that a source change cannot raise its own limit. A failed job does not block a merge by itself. Require the check on the target branch, then test the rule with one failing and one passing pull request.</p>
+<p><a href="CI_SETUP.html">Copy the setup for GitHub Actions, GitLab CI or Jenkins</a>, or <a href="github-action-memory-budget.html">move a RAM limit by one byte</a> to see how the GitHub Action reports a breach.</p>
+<details><summary>Review challenge: what if 13,420 bytes were allowed?</summary><p>A section-sum policy would pass at equality. The occupied-extent policy would still exceed that allowance by 48 B. Decide which policy protects your layout before you turn a report into a required check.</p></details>
+<section class="receipt"><h3>Check the evidence</h3><p><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/03-flash-growth-ci.md">Original Lab 03 with screenshots</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/src/logger.c">Source</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/baseline/firmware.map">Baseline MAP</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/regression/firmware.map">Regression MAP</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-03-printf-float/artifacts/fixed/firmware.map">Fixed MAP</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/cases.json">File and report hashes</a> · <a href="lab-measurements.json">Static cross-check data</a>.</p>
+<p>FW Mem Guard extension and CLI 0.6.0 use occupied extent, including placement gaps. These measurements describe linked images, not runtime peaks or board behavior. Independent cross-check: the 12 public pairs were inspected statically, without executing firmware.</p>
+<p class="small">Adapted from <a href="https://github.com/itainover-create/fw-mem-guard-labs">FW Mem Guard Labs</a> by FW Mem Guard, <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/LICENSE-TEXT">CC BY 4.0</a>. New explanations, exercises and calculations. Lab code, binary dependencies, screenshots and product terms are separate.</p></section>
+<section class="next" id="own"><p class="tag">Try your own build</p><h2>Take the same test to your firmware</h2><p>Keep one known baseline. Choose the matching final GNU ld MAP and little-endian Arm ELF32 for each successful link. Compare again after one real change.</p><a href="TRY_IT.html#your-builds" class="btn">Compare two builds from my project</a><p><a href="stm32-ccm-ram-budget.html">Lab 01 · STM32 CCM RAM</a> <span aria-hidden="true"> / </span> <a href="stm32-const-ram-gnu-size.html">Lab 02 · const, Flash and SRAM</a></p></section></article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><p>VS Code extension 0.6.0 · Windows x64 and macOS 15+ (Apple Silicon or Intel). Linux x64: separate CLI 0.6.0, no VSIX. Action 0.6.1 runs CLI 0.6.0.</p>
+<nav aria-label="Resources"><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard">VS Marketplace</a><a href="https://open-vsx.org/extension/fwmemguard/fw-mem-guard">Open VSX</a><a href="https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0">Linux CLI</a><a href="TRY_IT.html">First comparison</a><a href="START_HERE_EN.html">Guide</a><a href="CI_SETUP.html">CI setup</a><a href="REAL_FIRMWARE.html">Real firmware</a><a href="SUPPORT.html">Support</a><a href="PRIVACY.html">Privacy</a><a href="LICENSE.txt">License terms</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav>
+<p>Use authorized inputs only. Review even reduced reports before sharing. Send a sanitized result or blocker to <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>. Please leave files, paths and private symbols out.</p></div></footer></body></html>

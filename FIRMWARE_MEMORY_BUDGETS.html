@@ -1,10 +1,13 @@
 <!doctype html>
+
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Set Flash and RAM growth budgets in VS Code | FW Mem Guard</title>
 <meta name="description" content="Understand total versus growth budgets, initialized RAM accounting and a reproducible one-byte RAM budget failure with MicroPython.">
 <link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html"><link rel="stylesheet" href="site.css"></head>
 <body><a class="skip" href="#content">Skip to content</a><header><div class="wrap nav"><a class="brand" href="index.html">FW Mem Guard</a><a href="TRY_IT.html">Try a local comparison</a></div></header>
 <main class="doc-shell" id="content"><h1>Set Flash and RAM budgets that catch growth</h1>
+<p><strong>Choose the right limit.</strong> <a href="stm32-ccm-ram-budget.html">Reserve headroom in one RAM bank</a> or <a href="newlib-nano-printf-float-flash.html">catch a Flash increase that still fits the slot</a>. Test the boundary one byte at a time.</p>
+
 <p>A firmware image can fit the linker layout while growing more than your team intended. A total budget limits the current build. A growth budget limits its increase from the baseline. FW Mem Guard evaluates both for Flash and RAM.</p>
 <h2>Keep three numbers separate</h2>
 <ul><li><strong>Linker region capacity:</strong> the size declared in the selected memory region.</li><li><strong>Total budget:</strong> your permitted current usage, which may intentionally leave headroom.</li><li><strong>Growth budget:</strong> your permitted increase over the baseline. Zero means no positive growth; it does not disable the check.</li></ul>

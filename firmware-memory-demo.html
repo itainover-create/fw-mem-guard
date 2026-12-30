@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What printf float costs in Flash: STM32 video | FW Mem Guard</title><meta name="description" content="Watch the 42-second STM32 logger comparison. See the Flash cost of floating-point formatting and a smaller integer-tenths alternative in FW Mem Guard 0.6.0 for VS Code.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="website">
+<meta property="og:title" content="What printf float costs in Flash: STM32 video | FW Mem Guard"><meta property="og:description" content="Watch the 42-second STM32 logger comparison. See the Flash cost of floating-point formatting and a smaller integer-tenths alternative in FW Mem Guard 0.6.0 for VS Code.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/firmware-review-060.png"><meta property="og:image:alt" content="What did one decimal place cost in Flash?">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html#page",
+      "url": "https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html",
+      "name": "What printf float costs in Flash: STM32 video | FW Mem Guard",
+      "description": "Watch the 42-second STM32 logger comparison. See the Flash cost of floating-point formatting and a smaller integer-tenths alternative in FW Mem Guard 0.6.0 for VS Code.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "FW Mem Guard",
+        "url": "https://itainover-create.github.io/fw-mem-guard/"
+      }
+    }
+  ]
+}</script>
+<script src="review.js" defer></script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="index.html#labs">Labs</a><a href="firmware-memory-demo.html">Watch</a><a href="github-action-memory-budget.html">CI proof</a><a href="SUPPORTED_INPUTS.html">Compatibility</a><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard" class="install">Install in VS Code</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap film"><span class="tag">Lab 03 / FW Mem Guard 0.6.0</span><h1>What did one decimal place cost in Flash?</h1>
+<video controls playsinline preload="metadata" width="1280" height="720" poster="media/firmware-review-060.png" aria-label="Lab 03: annotated firmware comparison">
+<source src="media/firmware-review-060.mp4" type="video/mp4"><track kind="captions" src="media/firmware-review-060.vtt" srclang="en" label="English">
+<a href="media/firmware-review-060.mp4">Download the walkthrough</a></video><p>42 seconds · Silent, annotated VS Code stills, not a live screen recording. <a href="media/firmware-review-060.mp4">Download MP4</a> · <a href="#transcript">Transcript</a></p></div></div>
+<article class="wrap story"><div class="actions"><a href="newlib-nano-printf-float-flash.html#start" class="btn">Run Lab 03 without hardware</a><a href="newlib-nano-printf-float-flash.html#ci">Put this limit in CI</a></div>
+<h2 id="transcript">Transcript and chapter links</h2><p><a href="media/firmware-review-060.mp4#t=0">00:00</a> &nbsp; An STM32F407 logger stores signed tenths of a degree. What does it cost in Flash to display 235 as 23.5 C? Lab 03 uses prebuilt files. No board or compiler is required.</p>
+<p><a href="media/firmware-review-060.mp4#t=6">00:06</a> &nbsp; Using %.1f and linking newlib-nano with -u _printf_float increases the occupied Flash extent from 6,680 to 20,148 bytes. Both fit the 65,536-byte slot.</p>
+<p><a href="media/firmware-review-060.mp4#t=12">00:12</a> &nbsp; Look at the per-bank FLASH growth row. Growth is 13,468 bytes against a 4,096-byte limit, or 9,372 bytes over. This is an intentional budget violation.</p>
+<p><a href="media/firmware-review-060.mp4#t=18">00:18</a> &nbsp; The results panel identifies _dtoa_r at +3,756 bytes and _printf_float at +1,324. They explain part of the change. Check the final MAP for other contributors.</p>
+<p><a href="media/firmware-review-060.mp4#t=24">00:24</a> &nbsp; Format signed integer tenths instead. Widen the sample before negating the lowest 16-bit value. Preserve the minus sign for −0.5 C. Check the output separately.</p>
+<p><a href="media/firmware-review-060.mp4#t=30">00:30</a> &nbsp; Compare the fix to the same baseline. It occupies 6,712 bytes, just 32 bytes above 6,680. The growth limit remains 4,096 bytes. All budget checks pass.</p>
+<p><a href="media/firmware-review-060.mp4#t=36">00:36</a> &nbsp; Extract the labs and run FW Mem Guard: Open Project in VS Code. In lab-03-printf-float/projects/saved/, open regression.fwmg.json and then fixed.fwmg.json. Compare two builds from your project.</p>
+<p>See <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/03-flash-growth-ci.md">the original results and screenshots</a>. Lab 03 screenshots are used only for this exercise. Static analysis does not test the target’s output or timing.</p>
+<h2>Earlier illustration</h2><p>The <a href="media/fw-mem-guard-demo.mp4">original 0.3.4 candidate video</a> remains available with its <a href="media/demo-transcript.html">transcript</a> and <a href="media/demo-evidence.json">evidence record</a>. It is not footage of this version.</p><a href="TRY_IT.html#your-builds" class="btn">Compare two builds from my project</a></article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><p>VS Code extension 0.6.0 · Windows x64 and macOS 15+ (Apple Silicon or Intel). Linux x64: separate CLI 0.6.0, no VSIX. Action 0.6.1 runs CLI 0.6.0.</p>
+<nav aria-label="Resources"><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard">VS Marketplace</a><a href="https://open-vsx.org/extension/fwmemguard/fw-mem-guard">Open VSX</a><a href="https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0">Linux CLI</a><a href="TRY_IT.html">First comparison</a><a href="START_HERE_EN.html">Guide</a><a href="CI_SETUP.html">CI setup</a><a href="REAL_FIRMWARE.html">Real firmware</a><a href="SUPPORT.html">Support</a><a href="PRIVACY.html">Privacy</a><a href="LICENSE.txt">License terms</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav>
+<p>Use authorized inputs only. Review even reduced reports before sharing. Send a sanitized result or blocker to <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>. Please leave files, paths and private symbols out.</p></div></footer></body></html>

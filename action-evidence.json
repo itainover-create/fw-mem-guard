@@ -1,0 +1,32 @@
+{
+  "action": {
+    "pin": "5cf5847ff3301d18d3d860bbf7074ac6a80483f5",
+    "version": "0.6.1",
+    "run": "https://github.com/itainover-create/fw-mem-guard-action/actions/runs/51785386099",
+    "date": "2026-12-25",
+    "attempt": 1,
+    "job": 160094238826,
+    "outcome": "success",
+    "fixture": "MicroPython v1.24.1 NUCLEO_F411RE",
+    "scope": "Real public acceptance harness, not a pull request",
+    "harness": "https://github.com/itainover-create/fw-mem-guard-action/blob/5cf5847ff3301d18d3d860bbf7074ac6a80483f5/public-smoke.js",
+    "ram_growth_log": [
+      "FW Mem Guard: OK RAM growth, all regions: actual 4,096 B, limit 4,096 B",
+      "FW Mem Guard: EXCEEDED RAM growth, all regions: actual 4,096 B, limit 4,095 B, over by 1 B",
+      "FW Mem Guard: EXCEEDED RAM growth, all regions: actual 4,096 B, limit 4,095 B, over by 1 B",
+      "FW Mem Guard: OK RAM growth, all regions: actual 4,096 B, limit 4,096 B"
+    ],
+    "expected_and_observed": [
+      "pass",
+      "budget failure",
+      "warning-only, CLI 2",
+      "restored pass",
+      "modified baseline digest rejected"
+    ],
+    "log_note": "The four budget lines are copied from the run log, without timestamps. GitHub deletes run logs after at most 90 days."
+  },
+  "cli": {
+    "version": "0.6.0",
+    "sha256": "446158f79173cfaa78f77691c5cee55bcf4bc145a5ff8908816ac4b8a382ca13"
+  }
+}

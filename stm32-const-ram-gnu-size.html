@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STM32: why removing const costs 8 KiB of SRAM but the GNU size total stays flat | FW Mem Guard</title><meta name="description" content="Follow one ADC table from .rodata to .data. Read the load and run addresses, cross-check the GNU size total and test a separate NOLOAD example.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="STM32: why removing const costs 8 KiB of SRAM but the GNU size total stays flat | FW Mem Guard"><meta property="og:description" content="Follow one ADC table from .rodata to .data. Read the load and run addresses, cross-check the GNU size total and test a separate NOLOAD example.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/review-lab-02.png"><meta property="og:image:alt" content="GNU size didn’t move. Where did the RAM go? +8 KiB SRAM with the same size total">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html#page",
+      "url": "https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html",
+      "name": "STM32: why removing const costs 8 KiB of SRAM but the GNU size total stays flat | FW Mem Guard",
+      "description": "Follow one ADC table from .rodata to .data. Read the load and run addresses, cross-check the GNU size total and test a separate NOLOAD example.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "FW Mem Guard",
+        "url": "https://itainover-create.github.io/fw-mem-guard/"
+      }
+    },
+    {
+      "@type": "Article",
+      "headline": "STM32: why removing const costs 8 KiB of SRAM but the GNU size total stays flat",
+      "description": "Follow one ADC table from .rodata to .data. Read the load and run addresses, cross-check the GNU size total and test a separate NOLOAD example.",
+      "mainEntityOfPage": "https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html",
+      "author": {
+        "@type": "Organization",
+        "name": "FW Mem Guard",
+        "url": "https://itainover-create.github.io/fw-mem-guard/"
+      },
+      "image": [
+        "https://itainover-create.github.io/fw-mem-guard/media/review-lab-02.png"
+      ],
+      "inLanguage": "en",
+      "citation": "https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/02-const-load-image.md"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Firmware labs",
+          "item": "https://itainover-create.github.io/fw-mem-guard/#labs"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Lab 02",
+          "item": "https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html"
+        }
+      ]
+    }
+  ]
+}</script>
+<script src="review.js" defer></script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="index.html#labs">Labs</a><a href="firmware-memory-demo.html">Watch</a><a href="github-action-memory-budget.html">CI proof</a><a href="SUPPORTED_INPUTS.html">Compatibility</a><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard" class="install">Install in VS Code</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><nav aria-label="Breadcrumb"><a href="index.html#labs">Firmware labs</a> / Lab 02</nav><h1>STM32: why removing const costs 8 KiB of SRAM but the GNU size total stays flat</h1><p class="lede">A 4,096-entry calibration table changes one qualifier. The size report balances to the byte. The SRAM budget does not.</p><p class="small">FW Mem Guard engineering · STM32F407VGT6 · Static comparison · No board or compiler required</p><div class="actions"><a href="#start" class="btn">Try it now</a><a href="#analysis">Read the investigation</a><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/regression/firmware.map#L54-L65">Inspect the MAP</a></div></div></div>
+<article class="wrap story"><nav class="steps" aria-label="Steps in this lab"><a href="#challenge">The challenge</a><a href="#predict">Predict</a><a href="#start">Run it</a><a href="#analysis">Evidence</a><a href="#fix">Fix it</a><a href="#own">Your own build</a></nav>
+<p class="tag">The challenge</p><h2 id="challenge">Same size total. 1,025 times the SRAM.</h2><p>Two images report 8,320 bytes in GNU size. The source differs by one <code>const</code>. The module may use 4,096 bytes of SRAM. Would the size report have warned you?</p>
+<p class="tag">Predict the result</p><h2 id="predict">Where does the table live?</h2><p>The table holds 8,192 bytes. For each image, choose Flash, SRAM or both.</p>
+<details><summary>Show the measured answer</summary><p>Read-only: Flash only. Writable: both. Startup code copies the stored values from Flash to SRAM, so SRAM grows from 8 to 8,200 B while the total stays at 8,320 B.</p></details>
+<div class="quick" id="start"><span class="tag">Run the experiment / Lab 02</span><h2>Run it on your computer</h2><p><strong>No board, debug probe or Arm compiler needed.</strong> The lab compares files that are already linked.</p>
+<p>Goal: explain why the size total can stay flat when SRAM grows. Start with the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/regression/firmware.map#L54-L65">linked MAP excerpt</a> for a no-install review, or follow these steps.</p>
+<ol><li><a href="https://github.com/itainover-create/fw-mem-guard-labs/archive/451ddc758a108e71845d4311f2272d2d241b62af.zip">Download the pinned labs ZIP</a> and extract the entire folder. The examples contain final MAP and ELF files. <strong>Do not flash them.</strong></li>
+<li>Install <a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard">FW Mem Guard for VS Code</a> or use <a href="https://open-vsx.org/extension/fwmemguard/fw-mem-guard">Open VSX</a> on Windows x64 or macOS 15+. Open the extracted root. Review the files before granting workspace trust. No Python or cross-compiler is needed for the extension.</li>
+<li>Press <kbd>Ctrl+Shift+P</kbd> (Mac: <kbd>Cmd+Shift+P</kbd>). Run <strong>FW Mem Guard: Open Project</strong> and select <code>lab-02-const-noload/projects/saved/regression.fwmg.json</code>. Run <strong>FW Mem Guard: Compare Builds</strong> if a comparison is not already visible.</li>
+<li>Expect <strong>BUDGET_EXCEEDED</strong>: SRAM rises to 8,200 B against 4,096 B. Flash stays at 8,316 B. Locate <code>lookup_table</code> in the result and check the MAP. Repeat with <code>lab-02-const-noload/projects/saved/fixed.fwmg.json</code>. Expect <strong>PASS</strong>: SRAM extent 8 B against 4,096 B. Both comparisons use the same original baseline.</li></ol>
+<p class="small">If the baseline is missing or a hash differs, re-extract the full folder. Do not rewrite the hashes. <a href="SUPPORT.html">Troubleshoot setup</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/images/lab02-ram-data.png">Original VS Code result</a>.</p>
+<details id="linux"><summary>Linux x64: run both projects from the command line</summary><p>Use Node.js 22 or 24 and the verified <a href="https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0">0.6.0 CLI archive</a>. Follow <a href="CI_SETUP.html">the provisioning steps</a> to put the unpacked CLI under <code>tools/fwmg</code> at the extracted labs root. Run from that root. The shell checks both statuses.</p>
+<pre tabindex="0"><code>set -eu
+status=0
+tools/fwmg/fw-memguard compare 'lab-02-const-noload/projects/saved/regression.fwmg.json' --json || status=$?
+test &quot;$status&quot; -eq 2 || { echo &quot;Expected budget exit 2, got $status&quot; &gt;&amp;2; exit 1; }
+tools/fwmg/fw-memguard compare 'lab-02-const-noload/projects/saved/fixed.fwmg.json' --json</code></pre>
+<p>Expected exits: 2, then 0. Exit 1 indicates a setup or input error. No board or firmware compilation is involved.</p></details></div>
+<section class="meter" data-calculator hidden>
+<span class="tag">What if? / Local calculation</span><h3>Change the SRAM extent limit</h3>
+<div class="fields"><label>Measured value<select><option value="8200">Regression · 8,200 B</option><option value="8">Fix · 8 B</option></select></label><label>Limit in bytes<input type="number" value="4096" min="0" max="1048576" step="1" required></label></div>
+<div class="actions"><button type="button" data-set="0">Match the value</button><button type="button" data-set="-1">One byte below</button><button type="button" data-set="reset">Reset</button></div>
+<output aria-live="polite"></output><p class="small">One check only. This recomputes the inequality from the recorded measurements. It does not run the tool, edit a project or start CI.</p></section>
+<p class="tag">Understand the evidence</p><h2 id="analysis">A regression that adds up perfectly</h2>
+<p>An ADC driver translates a 12-bit sample into millivolts. Its 4,096-entry table contains 16-bit values. The next feature will let a technician calibrate the device, so someone removes <code>const</code>. Two completed STM32F407 builds report the same total. Can this module still meet its 4 KiB SRAM allowance?</p>
+<div class="scroll" tabindex="0" role="region" aria-label="GNU size -B · decimal bytes"><table><caption>GNU size -B · decimal bytes</caption><thead><tr><th scope="col">Build</th><th scope="col">text</th><th scope="col">data</th><th scope="col">bss</th><th scope="col">dec</th></tr></thead><tbody><tr><th scope="row">Read-only</th><td>8,312</td><td>4</td><td>4</td><td>8,320</td></tr><tr><th scope="row">Writable</th><td>120</td><td>8,196</td><td>4</td><td>8,320</td></tr><tr><th scope="row">Restored</th><td>8,312</td><td>4</td><td>4</td><td>8,320</td></tr></tbody></table></div>
+<p>Check the columns before looking at the addresses. The drop in <code>text</code> is exactly 8,192 B, and <code>data</code> gains exactly 8,192 B. In <a href="https://sourceware.org/binutils/docs/binutils/size.html">GNU size’s Berkeley format</a>, read-only data contributes to <code>text</code>. The decimal total counts these initialized bytes once. It does not tell you how many physical memory regions must hold a copy.</p>
+<h2>Follow one symbol to two addresses</h2>
+<p>In the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/src/table.c">source</a>, the contents and array length are constant across builds. The qualifier changes. In this toolchain and linker layout, the read-only <code>lookup_table</code> starts at <code>0x08000078</code> in Flash. The writable one starts at <code>0x20000000</code> in SRAM. Check this particular ELF; the C qualifier is not a universal placement directive.</p>
+<p>From the lab directory, inspect both images with GNU Arm binutils or follow the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/baseline/firmware.map">baseline MAP</a> and <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/regression/firmware.map#L54-L65">writable MAP</a> directly.</p>
+<pre tabindex="0"><code>arm-none-eabi-size -B artifacts/baseline/firmware.elf artifacts/regression/firmware.elf
+arm-none-eabi-nm -S artifacts/baseline/firmware.elf
+arm-none-eabi-nm -S artifacts/regression/firmware.elf
+arm-none-eabi-objdump -h artifacts/regression/firmware.elf</code></pre>
+<p>Search for <code>.data.lookup_table</code> in the writable MAP. Its enclosing <code>.data</code> has size <code>0x2004</code> (8,196 B). The <a href="https://sourceware.org/binutils/docs/ld/Output-Section-LMA.html">linker distinguishes two addresses</a>:</p>
+<dl><dt>VMA · 0x20000000</dt><dd>Where the CPU accesses the writable data. The table and four previously initialized bytes occupy 8,196 B here. Add four bytes of <code>.bss</code> and SRAM reaches 8,200 B.</dd>
+<dt>LMA · 0x08000078</dt><dd>Where the initializer lives in this Flash image. The <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/src/startup.c">reset code</a> copies the load image into SRAM before using the data. The initial table values did not disappear from Flash when they became writable.</dd></dl>
+<p>The numbers now reconcile: 120 + 8,196 = 8,316 B in Flash. SRAM went from 8 B to 8,200 B, exceeding 4,096 B by <strong>4,104 B</strong>. The newly occupied SRAM is 8,192 B; the overage is a different number. A four-byte difference between an 8,320 B total and an 8,316 B Flash extent is not an estimate of RAM. It is just the <code>.bss</code> term in this layout.</p>
+<figure><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/images/lab02-ram-data.png"><img src="media/lab-02-sram-over-budget.png" width="1280" height="578" loading="lazy" alt="Budget table: Flash growth is 0 bytes and OK, while the SRAM bank is marked EXCEEDED at 8,200 of 4,096 bytes"></a><figcaption>Flash grows by 0 bytes. The SRAM bank uses about twice its allowance. FW Mem Guard 0.6.0 in VS Code, cropped to the budget table. <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/images/lab02-ram-data.png">Open the full screenshot</a>.</figcaption></figure>
+<p class="tag">Fix it</p><h2 id="fix">Would you put const back?</h2>
+<p>The fixed image restores the original placement and the original 8 B SRAM footprint. That is a valid fix only if the table never changes. If field calibration is a real requirement, price an alternative: store defaults in Flash and keep a bounded list of overrides. Budget the indexes, values, alignment and lookup time, then test what happens when the list is full. Do not cast away <code>const</code> to make the write compile.</p>
+<h2>Control experiment: can you save Flash without freeing RAM?</h2>
+<p>Start a separate pair: open <code>projects/saved/zero-load.fwmg.json</code>, then <code>projects/saved/zero-noload.fwmg.json</code>. This pair uses zero-load as its own baseline. It is not a fourth step in the calibration patch.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Zero-initialized CCM history · bytes"><table><caption>Zero-initialized CCM history · bytes</caption><thead><tr><th scope="col">Variant</th><th scope="col">CCM</th><th scope="col">SRAM</th><th scope="col">Flash</th><th scope="col">size</th></tr></thead><tbody><tr><th scope="row">Stored zeros</th><td>4,096</td><td>8</td><td>12,412</td><td>12,416</td></tr><tr><th scope="row">NOLOAD</th><td>4,096</td><td>8</td><td>8,316</td><td>12,416</td></tr></tbody></table></div>
+<p>Compare the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/zero-load/firmware.map#L74-L86">stored section</a> with the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/zero-noload/firmware.map#L74-L86">NOLOAD section</a>. Use <code>arm-none-eabi-readelf -lW</code> and <code>-SW</code> on each ELF to check the loadable bytes and section type. Here the Flash image shrinks by 4,096 B, while CCM still reserves 4,096 B. <a href="https://sourceware.org/binutils/docs/ld/Output-Section-Type.html">NOLOAD</a> is not an instruction to clear memory. This fixture explicitly clears CCM during reset.</p>
+<details><summary>Review challenge: what if the table must start nonzero?</summary><p>Removing the initializer without another source of those values changes behavior. Inspect the reset path and the first consumer, check cold and warm resets, and compare another completed build. If today's link fails, diagnose the overflow first. An incomplete MAP is not a valid input pair.</p></details>
+<section class="receipt"><h3>Check the evidence</h3><p><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/docs/02-const-load-image.md">Original Lab 02 with screenshots</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/src/table.c">Source</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/baseline/firmware.map">Baseline MAP</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/regression/firmware.map">Regression MAP</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/fixed/firmware.map">Fixed MAP</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/cases.json">File and report hashes</a> · <a href="lab-measurements.json">Static cross-check data</a>.</p>
+<p>FW Mem Guard extension and CLI 0.6.0 use occupied extent, including placement gaps. These measurements describe linked images, not runtime peaks or board behavior. Independent cross-check: the 12 public pairs were inspected statically, without executing firmware.</p>
+<p class="small">Adapted from <a href="https://github.com/itainover-create/fw-mem-guard-labs">FW Mem Guard Labs</a> by FW Mem Guard, <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/LICENSE-TEXT">CC BY 4.0</a>. New explanations, exercises and calculations. Lab code, binary dependencies, screenshots and product terms are separate.</p></section>
+<section class="next" id="own"><p class="tag">Try your own build</p><h2>Take the same test to your firmware</h2><p>Keep one known baseline. Choose the matching final GNU ld MAP and little-endian Arm ELF32 for each successful link. Compare again after one real change.</p><a href="TRY_IT.html#your-builds" class="btn">Compare two builds from my project</a><p><a href="stm32-ccm-ram-budget.html">Lab 01 · STM32 CCM RAM</a> <span aria-hidden="true"> / </span> <a href="newlib-nano-printf-float-flash.html">Lab 03 · printf and Flash growth</a></p></section></article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><p>VS Code extension 0.6.0 · Windows x64 and macOS 15+ (Apple Silicon or Intel). Linux x64: separate CLI 0.6.0, no VSIX. Action 0.6.1 runs CLI 0.6.0.</p>
+<nav aria-label="Resources"><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard">VS Marketplace</a><a href="https://open-vsx.org/extension/fwmemguard/fw-mem-guard">Open VSX</a><a href="https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0">Linux CLI</a><a href="TRY_IT.html">First comparison</a><a href="START_HERE_EN.html">Guide</a><a href="CI_SETUP.html">CI setup</a><a href="REAL_FIRMWARE.html">Real firmware</a><a href="SUPPORT.html">Support</a><a href="PRIVACY.html">Privacy</a><a href="LICENSE.txt">License terms</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav>
+<p>Use authorized inputs only. Review even reduced reports before sharing. Send a sanitized result or blocker to <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>. Please leave files, paths and private symbols out.</p></div></footer></body></html>

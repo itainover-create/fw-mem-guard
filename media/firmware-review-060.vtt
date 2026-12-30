@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+One decimal place: how much Flash?
+STM32F407. No board required.
+
+00:00:06.000 --> 00:00:12.000
+Float printf: 6,680 to 20,148 B.
+Both fit the 64 KiB slot.
+
+00:00:12.000 --> 00:00:18.000
+FLASH growth: 13,468 B. Limit: 4,096 B.
+9,372 B over budget.
+
+00:00:18.000 --> 00:00:24.000
+_dtoa_r and _printf_float contribute.
+Check the MAP for the rest.
+
+00:00:24.000 --> 00:00:30.000
+Use integer tenths. Keep the sign.
+Widen before negating.
+
+00:00:30.000 --> 00:00:36.000
+The fix grows by 32 B.
+Same baseline. All checks pass.
+
+00:00:36.000 --> 00:00:42.000
+Open the Lab 03 regression and fix.
+Then compare your own builds.

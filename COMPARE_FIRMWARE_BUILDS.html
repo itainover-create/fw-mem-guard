@@ -1,10 +1,13 @@
 <!doctype html>
+
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Compare Flash and RAM between GNU Arm firmware builds | FW Mem Guard</title>
 <meta name="description" content="Keep a fixed baseline, select matching GNU ld MAP and ARM ELF pairs, and compare firmware Flash and RAM growth in VS Code.">
 <link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/COMPARE_FIRMWARE_BUILDS.html"><link rel="stylesheet" href="site.css"></head>
 <body><a class="skip" href="#content">Skip to content</a><header><div class="wrap nav"><a class="brand" href="index.html">FW Mem Guard</a><a href="TRY_IT.html">Try a local comparison</a></div></header>
 <main class="doc-shell" id="content"><h1>Compare Flash and RAM between firmware builds</h1>
+<p><strong>Try the method on a real diff.</strong> <a href="stm32-const-ram-gnu-size.html">See why GNU size can hide an 8 KiB SRAM increase</a>, then <a href="TRY_IT.html#your-builds">compare your two builds</a>.</p>
+
 <p>A successful link tells you that a build fits its linker layout. Comparing it with a fixed baseline tells you how much it grew. FW Mem Guard checks the total and growth budgets you choose.</p>
 <h2>1. Check the host and input formats</h2>
 <p>The 0.6.0 release runs in VS Code on Windows x64 and macOS Apple Silicon or Intel (declared macOS 15+). Guided WSL inputs run through the Windows host. Linux x64 uses the separate CLI/CI package; there is no Linux VSIX.</p>
