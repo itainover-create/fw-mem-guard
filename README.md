@@ -1,5 +1,13 @@
 # FW Mem Guard — public documentation
 
+## Your firmware links. Would you ship the change?
+
+[**2,056 B** over the CCM limit](https://itainover-create.github.io/fw-mem-guard/stm32-ccm-ram-budget.html) · [**+8 KiB** SRAM with the same size total](https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html) · [**+13,468 B** Flash for the float change](https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html)
+
+Try a review with the supplied STM32F407 MAP and ELF pairs. No hardware needed. [Choose a lab](https://itainover-create.github.io/fw-mem-guard/#labs) · [Watch 42 seconds of Lab 03](https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html) · [Compare two builds from my project](https://itainover-create.github.io/fw-mem-guard/TRY_IT.html#your-builds)
+
+For CI: [see GitHub block a pull request that adds 13,468 bytes and pass the 32-byte fix](https://github.com/itainover-create/fw-mem-guard-pr-demo), then [move a RAM limit by one byte](https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html). Both use Action 0.6.1 with CLI 0.6.0.
+
 ## Verified firmware examples
 
 | Firmware | Exact configuration | Independently checked growth |
@@ -16,17 +24,17 @@ These are allocated-memory checks on exact paired builds, not hardware execution
 
 ![Installed extension running the bundled demo, with two intentional growth violations](media/results-panel.png)
 
-**[Download the 29-second demo video](https://raw.githubusercontent.com/itainover-create/fw-mem-guard/main/media/fw-mem-guard-demo.mp4)**, then open it in your video player. The guides below can be read directly on GitHub without downloading HTML files.
+**[Archive: download the 29-second 0.3.4 illustrated video](https://raw.githubusercontent.com/itainover-create/fw-mem-guard/main/media/fw-mem-guard-demo.mp4)**, then open it in your video player. The guides below can be read directly on GitHub without downloading HTML files.
 
 This repository contains public documentation, an actual results screenshot and illustrated demo media. The extension implementation is maintained separately.
 
-- [Open the public website and watch the demo](https://itainover-create.github.io/fw-mem-guard/)
+- [See the 0.6.0 walkthrough and transcript](https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html)
 - [Install the stable release](https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard) · [Open VSX](https://open-vsx.org/extension/fwmemguard/fw-mem-guard) · [Linux CLI](https://github.com/itainover-create/fw-mem-guard/releases/tag/v0.6.0)
 - [English quick start](START_HERE_EN.md)
 - [Firmware memory labs](https://github.com/itainover-create/fw-mem-guard-labs): three code-review exercises with ready MAP and ELF files
 
 - [Support](SUPPORT.md) · [Privacy](PRIVACY.md)
-- [29-second illustrated demo](media/fw-mem-guard-demo.mp4) · [Transcript](media/demo-transcript.html)
+- [Archived 0.3.4 illustrated demo](media/fw-mem-guard-demo.mp4) · [Transcript](media/demo-transcript.html)
 - [Demo result](media/demo-result.json) · [Result and media provenance](media/demo-evidence.json)
 
 Version 0.6.0 targets Windows x64, macOS Apple Silicon and macOS Intel. New budgets use occupied region extents. See the installed guide and release notes for exact scope. Inside VS Code, run **FW Mem Guard: Open User Guide** for version-matched offline help.

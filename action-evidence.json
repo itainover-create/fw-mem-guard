@@ -28,5 +28,6 @@
   "cli": {
     "version": "0.6.0",
     "sha256": "446158f79173cfaa78f77691c5cee55bcf4bc145a5ff8908816ac4b8a382ca13"
-  }
+  },
+  "pullRequestDemo": "pr-demo-evidence.json"
 }

@@ -28,7 +28,7 @@ jobs:
           mkdir site
           cp CI_SETUP.html SUPPORTED_INPUTS.html LICENSE.txt CLI_JSON.md index.html TRY_IT.html COMPARE_FIRMWARE_BUILDS.html FIRMWARE_MEMORY_BUDGETS.html REAL_FIRMWARE.html START_HERE_EN.html SUPPORT.html PRIVACY.html site.css robots.txt site/
           cp stm32-ccm-ram-budget.html stm32-const-ram-gnu-size.html newlib-nano-printf-float-flash.html github-action-memory-budget.html firmware-memory-demo.html site/
-          cp review.css review.js lab-measurements.json action-evidence.json site/
+          cp review.css review.js lab-measurements.json action-evidence.json pr-demo-evidence.json site/
           cp google3af2e4bd5bf5938e.html site/
           if [ -f sitemap.xml ]; then cp sitemap.xml site/; fi
           mkdir site/samples
@@ -39,7 +39,7 @@ jobs:
           done
           mkdir site/media
           cp media/review-labs.png media/review-lab-01.png media/review-lab-02.png media/review-lab-03.png site/media/
-          cp media/lab-01-ccm-over-budget.png media/lab-02-sram-over-budget.png media/lab-03-flash-growth-over-budget.png site/media/
+          cp media/lab-01-ccm-over-budget.png media/lab-02-sram-over-budget.png media/lab-03-flash-growth-over-budget.png media/pull-request-blocked.png media/pull-request-ready.png site/media/
           cp media/firmware-review-060.mp4 media/firmware-review-060.png media/firmware-review-060.vtt site/media/
           for asset in results-panel.png icon.png store-hero.png demo-poster.png demo-preview.gif fw-mem-guard-demo.mp4 demo-en.vtt demo-transcript.html demo-result.json demo-output.txt demo-evidence.json; do
             cp "media/$asset" site/media/

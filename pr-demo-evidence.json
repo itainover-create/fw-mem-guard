@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/itainover-create/fw-mem-guard-pr-demo",
+  "date_long": "30 December 2026",
+  "scope": "Two open pull requests on STM32F407 images. Linked layout only: no board, timing, stack or runtime measurement.",
+  "action": {
+    "version": "0.6.1",
+    "commit": "5cf5847ff3301d18d3d860bbf7074ac6a80483f5"
+  },
+  "cli": {
+    "version": "0.6.0",
+    "sha256": "446158f79173cfaa78f77691c5cee55bcf4bc145a5ff8908816ac4b8a382ca13"
+  },
+  "limits": {
+    "flash_slot_bytes": 65536,
+    "flash_growth_bytes": 4096
+  },
+  "runs": {
+    "1": {
+      "run": 52819694099,
+      "job": 163501975704,
+      "url": "https://github.com/itainover-create/fw-mem-guard-pr-demo/actions/runs/52819694099/job/163501975704",
+      "conclusion": "failure",
+      "created_at": "2026-12-30T19:05:52Z",
+      "completed_at": "2026-12-30T21:37:43Z",
+      "steps": {
+        "Check out the base commit": "success",
+        "Check out the proposed change": "success",
+        "Download and verify FW Mem Guard CLI 0.6.0": "success",
+        "Build both commits with the same pinned toolchain": "success",
+        "Check the Flash and RAM budgets": "failure"
+      },
+      "earlier_runs": [
+        {
+          "run": 52804858582,
+          "conclusion": "cancelled",
+          "reason": "Cancelled in the queue. No runner was assigned and no step ran."
+        }
+      ],
+      "log": [
+        "FW Mem Guard: EXCEEDED Flash growth, region FLASH: actual 13,468 B, limit 4,096 B, over by 9,372 B",
+        "FW Mem Guard: OK Flash total, all regions: actual 20,148 B, limit 65,536 B",
+        "FW Mem Guard: OK Flash growth, all regions: actual 13,468 B, limit 65,536 B",
+        "FW Mem Guard: OK RAM total, all regions: actual 1,060 B, limit 16,384 B",
+        "FW Mem Guard: OK RAM growth, all regions: actual 364 B, limit 16,384 B",
+        "FW Mem Guard: OK Flash total, region FLASH: actual 20,148 B, limit 65,536 B",
+        "FW Mem Guard: OK RAM total, region SRAM: actual 1,060 B, limit 12,288 B",
+        "FW Mem Guard: OK RAM growth, region SRAM: actual 364 B, limit 12,288 B",
+        "FW Mem Guard: OK RAM total, region CCM: actual 0 B, limit 4,096 B",
+        "FW Mem Guard: OK RAM growth, region CCM: actual 0 B, limit 4,096 B",
+        "FW Mem Guard: configured memory budget exceeded (exit 2)."
+      ],
+      "images": {
+        "base/firmware.elf": {
+          "sha256": "8b59a86fb9ed1783e171373d80a0140a83c3ab7b879030b444c9612b72f17034",
+          "in_run_log": true
+        },
+        "base/firmware.map": {
+          "sha256": "7da027ed9d3c38d80c7c486986b4f4574d5e148be05d8e1dbb63fb1c34112c9d",
+          "in_run_log": true
+        },
+        "head/firmware.elf": {
+          "sha256": "22a4054849207646349866626a9bec46977826310943fa51fc078ee448937145",
+          "in_run_log": true
+        },
+        "head/firmware.map": {
+          "sha256": "7b81eaec32246829d08d2757f4379d65cb290dd84e79c1f04c75bf7e910ab561",
+          "in_run_log": true
+        }
+      }
+    },
+    "2": {
+      "run": 52819702501,
+      "job": 163502002481,
+      "url": "https://github.com/itainover-create/fw-mem-guard-pr-demo/actions/runs/52819702501/job/163502002481",
+      "conclusion": "success",
+      "created_at": "2026-12-30T19:05:55Z",
+      "completed_at": "2026-12-30T21:37:44Z",
+      "steps": {
+        "Check out the base commit": "success",
+        "Check out the proposed change": "success",
+        "Download and verify FW Mem Guard CLI 0.6.0": "success",
+        "Build both commits with the same pinned toolchain": "success",
+        "Check the Flash and RAM budgets": "success"
+      },
+      "earlier_runs": [
+        {
+          "run": 52804866012,
+          "conclusion": "cancelled",
+          "reason": "Cancelled in the queue. No runner was assigned and no step ran."
+        }
+      ],
+      "log": [
+        "FW Mem Guard: OK Flash total, all regions: actual 6,712 B, limit 65,536 B",
+        "FW Mem Guard: OK Flash growth, all regions: actual 32 B, limit 65,536 B",
+        "FW Mem Guard: OK RAM total, all regions: actual 696 B, limit 16,384 B",
+        "FW Mem Guard: OK RAM growth, all regions: actual 0 B, limit 16,384 B",
+        "FW Mem Guard: OK Flash total, region FLASH: actual 6,712 B, limit 65,536 B",
+        "FW Mem Guard: OK Flash growth, region FLASH: actual 32 B, limit 4,096 B",
+        "FW Mem Guard: OK RAM total, region SRAM: actual 696 B, limit 12,288 B",
+        "FW Mem Guard: OK RAM growth, region SRAM: actual 0 B, limit 12,288 B",
+        "FW Mem Guard: OK RAM total, region CCM: actual 0 B, limit 4,096 B",
+        "FW Mem Guard: OK RAM growth, region CCM: actual 0 B, limit 4,096 B"
+      ],
+      "images": {
+        "base/firmware.elf": {
+          "sha256": "8b59a86fb9ed1783e171373d80a0140a83c3ab7b879030b444c9612b72f17034",
+          "in_run_log": true
+        },
+        "base/firmware.map": {
+          "sha256": "7da027ed9d3c38d80c7c486986b4f4574d5e148be05d8e1dbb63fb1c34112c9d",
+          "in_run_log": true
+        },
+        "head/firmware.elf": {
+          "sha256": "2a31cbaf3b6dee458dda8b31de9beaa3d76107ca4d422ad3c8747dd1b8e89b9a",
+          "in_run_log": true
+        },
+        "head/firmware.map": {
+          "sha256": "922ccd57341ab579322ac8d9c98a1677b521803a557d3df065f5c5b33246dcbf",
+          "in_run_log": true
+        }
+      }
+    }
+  },
+  "pulls": {
+    "1": {
+      "url": "https://github.com/itainover-create/fw-mem-guard-pr-demo/pull/1",
+      "title": "Print the temperature with the float formatter",
+      "base_sha": "e07969121e889546f3d499b3d1ebfee97a60e893",
+      "head_sha": "89e754904ff665695b212002840f4d451bbfb89b",
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "2": {
+      "url": "https://github.com/itainover-create/fw-mem-guard-pr-demo/pull/2",
+      "title": "Print the same text from integer tenths",
+      "base_sha": "e07969121e889546f3d499b3d1ebfee97a60e893",
+      "head_sha": "06ca65f43f55b300231688be85cd3020f509f030",
+      "mergeable": true,
+      "mergeable_state": "clean"
+    }
+  },
+  "branch_rule": {
+    "id": 30913391,
+    "name": "require-firmware-budget",
+    "enforcement": "active",
+    "branch": "main",
+    "bypass_actors": [],
+    "required_checks": [
+      "firmware-budget"
+    ]
+  },
+  "merge_attempt": {
+    "at": "2026-12-31T05:21:32Z",
+    "by": "repository owner, REST API",
+    "http_status": 405,
+    "message": "Repository rule violations found\n\nRequired status check \"firmware-budget\" is failing.\n\n"
+  },
+  "note": "Budget lines are copied from the job logs without timestamps. GitHub deletes run logs after at most 90 days. Image hashes come from reproduce.sh; in_run_log says whether the hosted log shows the same hash.",
+  "captured_at": "2026-12-31T05:21:33Z"
+}
