@@ -8,6 +8,15 @@ Try a review with the supplied STM32F407 MAP and ELF pairs. No hardware needed. 
 
 For CI: [see GitHub block a pull request that adds 13,468 bytes and pass the 32-byte fix](https://github.com/itainover-create/fw-mem-guard-pr-demo), then [move a RAM limit by one byte](https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html). Both use Action 0.6.1 with CLI 0.6.0.
 
+### Choose a code review — no installation required
+
+[01 · Does the recorder fit?](https://itainover-create.github.io/fw-mem-guard/TRY_IT.html#review-01) · [02 · Would you trust this size report?](https://itainover-create.github.io/fw-mem-guard/TRY_IT.html#review-02) · [03 · What should the check count?](https://itainover-create.github.io/fw-mem-guard/TRY_IT.html#review-03)
+
+- **Trace the bytes:** [Read a GNU ld map](https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html) or [compare two Arm ELF files](https://itainover-create.github.io/fw-mem-guard/COMPARE_FIRMWARE_BUILDS.html).
+- **Use my project:** [Save a baseline](https://itainover-create.github.io/fw-mem-guard/TRY_IT.html#one) → [compare two builds](https://itainover-create.github.io/fw-mem-guard/TRY_IT.html#two) → [recheck after a change](https://itainover-create.github.io/fw-mem-guard/TRY_IT.html#repeat).
+- **Use CI:** [Try the two-case starter](https://itainover-create.github.io/fw-mem-guard/CI_SETUP.html#starter) on prelinked firmware. It does not configure a merge rule.
+- **Something worked or got in the way?** [Share a result or blocker](https://itainover-create.github.io/fw-mem-guard/TRY_IT.html#feedback) without uploading any project files.
+
 ## Verified firmware examples
 
 | Firmware | Exact configuration | Independently checked growth |
@@ -24,7 +33,7 @@ These are allocated-memory checks on exact paired builds, not hardware execution
 
 ![Installed extension running the bundled demo, with two intentional growth violations](media/results-panel.png)
 
-**[Archive: download the 29-second 0.3.4 illustrated video](https://raw.githubusercontent.com/itainover-create/fw-mem-guard/main/media/fw-mem-guard-demo.mp4)**, then open it in your video player. The guides below can be read directly on GitHub without downloading HTML files.
+[Watch the current 42-second Lab 03 walkthrough](https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html) with annotated 0.6.0 results. The earlier 0.3.4 illustration remains in the archive below.
 
 This repository contains public documentation, an actual results screenshot and illustrated demo media. The extension implementation is maintained separately.
 

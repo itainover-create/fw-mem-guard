@@ -23,3 +23,28 @@ if(typeof document!=='undefined')for(const box of document.querySelectorAll('[da
  });
  render();box.hidden=false;
 }
+
+// Copy only a public exercise URL or the displayed example, on an explicit click.
+if(typeof document!=='undefined'&&typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.writeText){
+ for(const source of document.querySelectorAll('[data-share],pre[data-example]')){
+  const share=source.hasAttribute('data-share');
+  const button=document.createElement('button');
+  const status=document.createElement('span');
+  status.setAttribute('role','status');
+  status.className='copy-note';
+  button.type='button';
+  button.className='linktool';
+  button.textContent=share?'Copy question link':'Copy '+source.dataset.example;
+  button.addEventListener('click',async()=>{
+   status.textContent='';
+   try{
+    await navigator.clipboard.writeText(share?source.href:source.querySelector('code').textContent);
+    status.textContent=share?'Link copied.':'Code copied.';
+   }catch{
+    status.textContent=share?'Use the link beside this button.':'Select the code below to copy it.';
+   }
+  });
+  if(share){source.after(button,status);}
+  else{const bar=document.createElement('div');bar.className='example-actions';bar.append(button,status);source.before(bar);}
+ }
+}

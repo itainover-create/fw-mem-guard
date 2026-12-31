@@ -1,11 +1,58 @@
 <!doctype html>
 
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Compare Flash and RAM between GNU Arm firmware builds | FW Mem Guard</title>
-<meta name="description" content="Keep a fixed baseline, select matching GNU ld MAP and ARM ELF pairs, and compare firmware Flash and RAM growth in VS Code.">
-<link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/COMPARE_FIRMWARE_BUILDS.html"><link rel="stylesheet" href="site.css"></head>
+<title>How to compare two Arm ELF files with size, readelf and nm</title>
+<meta name="description" content="Compare two Arm ELF files without a board. Use GNU size, readelf, nm and objdump to trace an 8 KiB SRAM change that a single total hides.">
+<link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/COMPARE_FIRMWARE_BUILDS.html"><link rel="stylesheet" href="site.css"><link rel="icon" href="media/icon.png">
+<meta property="og:type" content="article"><meta property="og:title" content="How to compare two Arm ELF files when GNU size shows no change"><meta property="og:description" content="Compare two Arm ELF files without a board. Use GNU size, readelf, nm and objdump to trace an 8 KiB SRAM change that a single total hides."><meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/COMPARE_FIRMWARE_BUILDS.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/review-lab-02.png">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "url": "https://itainover-create.github.io/fw-mem-guard/COMPARE_FIRMWARE_BUILDS.html",
+  "headline": "How to compare two Arm ELF files when GNU size shows no change",
+  "description": "Compare two Arm ELF files without a board. Use GNU size, readelf, nm and objdump to trace an 8 KiB SRAM change that a single total hides.",
+  "mainEntityOfPage": "https://itainover-create.github.io/fw-mem-guard/COMPARE_FIRMWARE_BUILDS.html",
+  "inLanguage": "en",
+  "dateModified": "2026-12-31",
+  "author": {
+    "@type": "Organization",
+    "name": "FW Mem Guard",
+    "url": "https://itainover-create.github.io/fw-mem-guard/"
+  },
+  "image": "https://itainover-create.github.io/fw-mem-guard/media/review-lab-02.png"
+}</script>
+<script src="review.js" defer></script></head>
 <body><a class="skip" href="#content">Skip to content</a><header><div class="wrap nav"><a class="brand" href="index.html">FW Mem Guard</a><a href="TRY_IT.html">Try a local comparison</a></div></header>
-<main class="doc-shell" id="content"><h1>Compare Flash and RAM between firmware builds</h1>
+<main class="doc-shell" id="content"><article class="fieldguide"><p class="kicker">Field guide 02 / GNU Arm · Updated 31 Dec 2026</p>
+<h1>How to compare two Arm ELF files when GNU size shows no change</h1>
+<p class="standfirst">Both files say 8,320 bytes. Would a release check on that number catch a new 8 KiB SRAM cost? Try the <a href="TRY_IT.html#review-02">blind review</a> first, or reproduce the answer below.</p>
+<p><strong>You need:</strong> GNU Arm Binutils and two linked ELFs. The <a href="https://github.com/itainover-create/fw-mem-guard-labs/archive/451ddc758a108e71845d4311f2272d2d241b62af.zip">pinned lab archive</a> includes both, plus their maps. Extract it and work in <code>lab-02-const-noload/</code>. No hardware or recompilation. <a href="#workflow">Already have your own pairs?</a></p>
+<h2>Start with identity, not file length</h2>
+<p>File size includes details such as symbols and debug information. Before comparing anything, check the ELF headers. The lab uses 32-bit, little-endian Arm executables, not relocatable objects. Use final files from the same target, layout and build configuration. If you changed optimization flags too, the difference is no longer a controlled test of one edit.</p>
+<pre tabindex="0" data-example="header checks"><code>arm-none-eabi-readelf -hW artifacts/baseline/firmware.elf
+arm-none-eabi-readelf -hW artifacts/regression/firmware.elf</code></pre>
+<h2>Subtract columns, not just totals</h2>
+<pre tabindex="0" data-example="size command"><code>arm-none-eabi-size -B artifacts/baseline/firmware.elf artifacts/regression/firmware.elf</code></pre>
+<div class="evidence-table" tabindex="0" role="region" aria-label="GNU size output in bytes"><table><caption>GNU size, Berkeley format. The delta row is calculated.</caption><thead><tr><th scope="col">Image</th><th scope="col">text</th><th scope="col">data</th><th scope="col">bss</th><th scope="col">dec</th></tr></thead><tbody>
+<tr><th scope="row">Baseline</th><td>8,312</td><td>4</td><td>4</td><td>8,320</td></tr>
+<tr><th scope="row">Writable</th><td>120</td><td>8,196</td><td>4</td><td>8,320</td></tr>
+<tr><th scope="row">Change</th><td>−8,192</td><td>+8,192</td><td>0</td><td>0</td></tr></tbody></table></div>
+<p>The <a href="https://sourceware.org/binutils/docs/binutils/size.html">Berkeley format</a> counts read-only data in <code>text</code>. A fall in that column is not proof of less executable code. The equal rise in initialized data suggests a move. Check the address of the object before guessing which one.</p>
+<h2 id="symbols">Follow a symbol across both images</h2>
+<pre tabindex="0" data-example="symbol commands"><code>arm-none-eabi-nm -S artifacts/baseline/firmware.elf
+arm-none-eabi-nm -S artifacts/regression/firmware.elf</code></pre>
+<p>Find <code>lookup_table</code>. These lines show hexadecimal address, size, type and name, in build order:</p>
+<pre><code>08000078 00002000 R lookup_table
+20000000 00002000 D lookup_table</code></pre>
+<p>The size is still <code>0x2000</code> bytes. The symbol moved from read-only data in Flash to initialized data in SRAM. This is why sorting by <em>symbol growth</em> alone can miss a bank regression. In this layout the CPU now needs an extra 8,192 bytes of writable memory, and the initial values still need storage.</p>
+<h2>Confirm the addresses, then test the explanation</h2>
+<pre tabindex="0" data-example="section commands"><code>arm-none-eabi-readelf -SW artifacts/regression/firmware.elf
+arm-none-eabi-objdump -h artifacts/regression/firmware.elf
+arm-none-eabi-size -B artifacts/fixed/firmware.elf</code></pre>
+<p><code>readelf</code> gives section types and addresses. Use <code>objdump -h</code> and the <a href="FIRMWARE_MEMORY_BUDGETS.html#read-map">matching MAP</a> for the run and load addresses of <code>.data</code>. The writable image uses 8,200 B of SRAM and still spans 8,316 B of Flash. The fixed example restores the qualifier and returns to 8 B of SRAM. Do not make a table read-only if the product actually needs to update it.</p>
+<p><strong>No matching name?</strong> Stripping, local duplicates or inlining can break a simple name match. Inspect the allocated output section and contributing object in the MAP. If the evidence stops there, report the section delta without inventing an owner. For multiple banks or gaps, use actual placements rather than assuming <code>data + bss</code> measures every RAM bank.</p>
+<p><a href="stm32-const-ram-gnu-size.html#fix">See the fix and control experiment</a> · <a href="https://sourceware.org/binutils/docs/binutils/readelf.html">readelf reference</a> · <a href="https://sourceware.org/binutils/docs/binutils/objdump.html">objdump reference</a></p>
+<h2 id="workflow">Turn the diff into a repeatable check</h2>
 <p><strong>Try the method on a real diff.</strong> <a href="stm32-const-ram-gnu-size.html">See why GNU size can hide an 8 KiB SRAM increase</a>, then <a href="TRY_IT.html#your-builds">compare your two builds</a>.</p>
 
 <p>A successful link tells you that a build fits its linker layout. Comparing it with a fixed baseline tells you how much it grew. FW Mem Guard checks the total and growth budgets you choose.</p>
@@ -26,4 +73,5 @@
 <p>The <a href="REAL_FIRMWARE.html">MicroPython F411 example</a> grows Flash by 8,240 bytes and RAM by 4,096 bytes. Its download includes original firmware, rebuild instructions, licenses, section references and raw verification evidence. Rebuilding checks allocated section addresses and sizes; it does not claim byte-identical ELF output.</p>
 <p>Practice: <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/docs/02-const-load-image.md">Lab 02, const and the load image</a>. A lookup table moves into RAM while the Flash total stays the same.</p>
 <p>Next: <a href="FIRMWARE_MEMORY_BUDGETS.html">Choose and test memory budgets</a> · <a href="TRY_IT.html">First comparison</a> · <a href="SUPPORT.html">Troubleshooting</a>.</p>
-<p class="fine">The results panel separates allocated section totals from the extent used for budgets. It identifies sized ELF symbols where possible, labels inferred map names and retains unexplained bytes. No automatic upload or telemetry.</p></main></body></html>
+<p class="fine">The results panel separates allocated section totals from the extent used for budgets. It identifies sized ELF symbols where possible, labels inferred map names and retains unexplained bytes. No automatic upload or telemetry.</p>
+<p class="guide-next"><a href="TRY_IT.html#two">Compare my two builds</a> · <a href="TRY_IT.html#one">Save my first baseline</a> · <a href="TRY_IT.html#feedback">Report a result or a blocker</a></p></article></main></body></html>

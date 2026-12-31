@@ -1,11 +1,57 @@
 <!doctype html>
 
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Set Flash and RAM growth budgets in VS Code | FW Mem Guard</title>
-<meta name="description" content="Understand total versus growth budgets, initialized RAM accounting and a reproducible one-byte RAM budget failure with MicroPython.">
-<link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html"><link rel="stylesheet" href="site.css"></head>
+<title>How to read a GNU ld MAP file: Flash and RAM budgets</title>
+<meta name="description" content="Read a real STM32 linker map. Trace .data from its Flash load address to SRAM, account for .bss and gaps, then test a firmware memory budget.">
+<link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html"><link rel="stylesheet" href="site.css"><link rel="icon" href="media/icon.png">
+<meta property="og:type" content="article"><meta property="og:title" content="How to read a GNU ld MAP file and set a Flash or RAM budget"><meta property="og:description" content="Read a real STM32 linker map. Trace .data from its Flash load address to SRAM, account for .bss and gaps, then test a firmware memory budget."><meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/review-lab-02.png">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "url": "https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html",
+  "headline": "How to read a GNU ld MAP file and set a Flash or RAM budget",
+  "description": "Read a real STM32 linker map. Trace .data from its Flash load address to SRAM, account for .bss and gaps, then test a firmware memory budget.",
+  "mainEntityOfPage": "https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html",
+  "inLanguage": "en",
+  "dateModified": "2026-12-31",
+  "author": {
+    "@type": "Organization",
+    "name": "FW Mem Guard",
+    "url": "https://itainover-create.github.io/fw-mem-guard/"
+  },
+  "image": "https://itainover-create.github.io/fw-mem-guard/media/review-lab-02.png"
+}</script>
+<script src="review.js" defer></script></head>
 <body><a class="skip" href="#content">Skip to content</a><header><div class="wrap nav"><a class="brand" href="index.html">FW Mem Guard</a><a href="TRY_IT.html">Try a local comparison</a></div></header>
-<main class="doc-shell" id="content"><h1>Set Flash and RAM budgets that catch growth</h1>
+<main class="doc-shell" id="content"><article class="fieldguide"><p class="kicker">Field guide 01 / GNU Arm · Updated 31 Dec 2026</p>
+<h1>How to read a GNU ld MAP file and set a Flash or RAM budget</h1>
+<p class="standfirst">If a linker map gives <code>.bss</code> a Flash load address, should you charge it to Flash? In this STM32 build the answer is no. Here is how to prove it, down to the last four bytes.</p>
+<p><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/regression/firmware.map">Open the exact MAP</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/archive/451ddc758a108e71845d4311f2272d2d241b62af.zip">Download the matching ELF and MAP files</a> · <a href="#workflow">Skip to budgets</a></p>
+<h2 id="generate">Get a map from the same link as the ELF</h2>
+<p>If you already have a map, jump to <a href="#read-map">Memory Configuration</a>. Otherwise add the following option to your existing GCC <em>link</em> command, not a compile-only step. The output directory must exist. Use a different filename for each image and keep the MAP and ELF from one completed link together.</p>
+<pre tabindex="0" data-example="link flag"><code>-Wl,-Map=firmware.map</code></pre>
+<p>For a direct GNU ld invocation use <code>-Map=firmware.map</code>. A failed link can still leave a file on disk; do not use it as a successful baseline. See the <a href="https://sourceware.org/binutils/docs/ld/Options.html">GNU ld options</a>.</p>
+<h2 id="read-map">Start with bank origins, not symbol names</h2>
+<p>In the writable-table example from Lab 02, the relevant rows of <strong>Memory Configuration</strong> give the address range of each bank. These are capacities, not usage. Below, addresses and sizes are hexadecimal; the rows are condensed.</p>
+<pre><code>Bank     Origin       Length
+FLASH    0x08000000   0x00100000
+SRAM     0x20000000   0x00020000</code></pre>
+<p>Next, find the output sections under <strong>Linker script and memory map</strong>. A pattern such as <code>*(.data*)</code> is a rule, not an allocation. An indented input can explain part of an output section; do not add both to your total. Ignore discarded inputs when measuring the final image.</p>
+<pre tabindex="0"><code>Output    Run address   Size      Load address
+.data     0x20000000    0x2004    0x08000078
+.bss      0x20002004    0x0004    0x0800207c</code></pre>
+<h2>Follow the same bytes through reset</h2>
+<p>The <a href="https://sourceware.org/binutils/docs/ld/Basic-Script-Concepts.html">virtual address (VMA) and load address (LMA)</a> describe two different moments. The processor uses the writable table in SRAM. In this build the startup routine first copies its initial values from Flash. Inside <code>.data</code>, <code>table.o</code> contributes 0x2000 bytes and <code>startup.o</code> another four.</p>
+<div class="byte-proof"><p><strong>SRAM · 8,200 B</strong><br><code>0x20002004 + 4 − 0x20000000 = 0x2008</code></p>
+<p><strong>Flash · 8,316 B</strong><br><code>0x08000078 + 0x2004 − 0x08000000 = 0x207c</code></p></div>
+<p>Each calculation uses the first address <em>after</em> the placement. Why stop Flash at <code>0x0800207c</code>? Check the ELF from the same build. Run this from <code>lab-02-const-noload/</code> in the extracted labs with GNU Arm Binutils:</p>
+<pre tabindex="0" data-example="ELF checks"><code>arm-none-eabi-readelf -SW artifacts/regression/firmware.elf
+arm-none-eabi-objdump -h artifacts/regression/firmware.elf</code></pre>
+<p><code>.data</code> has <code>CONTENTS</code> and <code>LOAD</code>. The four-byte <code>.bss</code> is allocated but <code>NOBITS</code>, with no initializer payload. Its printed load address alone is not evidence of four more Flash bytes. <a href="COMPARE_FIRMWARE_BUILDS.html#symbols">Compare the symbol in the original ELF</a>.</p>
+<h2>When the sections add up and the bank still grows</h2>
+<p>For each selected bank, subtract the bank origin from the highest occupied end in that bank. Include leading and intermediate holes. Do not measure across two separate banks. For layouts with load images, check both load and run placements. This is a layout policy, not a measurement of peak stack use.</p>
+<p>In <a href="newlib-nano-printf-float-flash.html#gap">Lab 03</a> a gap grew from 8 to 56 bytes. The sections grew by 13,420 B, but the Flash extent grew by 13,468 B. If those numbers disagree in your report, check alignment before looking for a missing function.</p>
+<h2 id="workflow">Set a limit you can defend</h2>
 <p><strong>Choose the right limit.</strong> <a href="stm32-ccm-ram-budget.html">Reserve headroom in one RAM bank</a> or <a href="newlib-nano-printf-float-flash.html">catch a Flash increase that still fits the slot</a>. Test the boundary one byte at a time.</p>
 
 <p>A firmware image can fit the linker layout while growing more than your team intended. A total budget limits the current build. A growth budget limits its increase from the baseline. FW Mem Guard evaluates both for Flash and RAM.</p>
@@ -22,4 +68,5 @@
 <p><code>Export Report for Sharing</code> opens reduced JSON in an unsaved editor tab. Review it before saving or sharing. It omits paths, section names and symbols, but totals and budgets may still be sensitive.</p>
 <p>Practice: <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/docs/01-bank-budget.md">Lab 01, bank budget</a>. The image links, but one buffer uses memory that the project keeps in reserve.</p>
 <p>Next: <a href="COMPARE_FIRMWARE_BUILDS.html">Compare your own builds</a> · <a href="TRY_IT.html">Full trial route and compatibility</a> · <a href="SUPPORT.html">Troubleshooting</a>.</p>
-<p class="fine">Published workflow: 0.6.0 stable, with a separate Linux CLI/CI package. Multi-bank projects also enforce per-bank budgets. No automatic upload or telemetry.</p></main></body></html>
+<p class="fine">Published workflow: 0.6.0 stable, with a separate Linux CLI/CI package. Multi-bank projects also enforce per-bank budgets. No automatic upload or telemetry.</p>
+<p class="guide-next"><a href="TRY_IT.html#two">Compare my two builds</a> · <a href="TRY_IT.html#one">Save my first baseline</a> · <a href="TRY_IT.html#feedback">Report a result or a blocker</a></p></article></main></body></html>
