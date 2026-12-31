@@ -1,5 +1,10 @@
 # FW Mem Guard — public documentation
 
+**Have a `.map` file?** [Open it in the map viewer](https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html) to see what fills Flash and RAM, or compare two builds and see what grew and what pulled it in. It runs in your browser and uploads nothing.
+
+- [region FLASH overflowed by N bytes: find what grew](https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html)
+- [What one line of C or C++ costs in Flash, measured](https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html)
+
 ## Your firmware links. Would you ship the change?
 
 [**2,056 B** over the CCM limit](https://itainover-create.github.io/fw-mem-guard/stm32-ccm-ram-budget.html) · [**+8 KiB** SRAM with the same size total](https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html) · [**+13,468 B** Flash for the float change](https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html)

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>region 'FLASH' overflowed by N bytes: find what grew</title><meta name="description" content="The failed link still wrote a map file. Compare it with the last good build to see which code grew and what pulled it in. A real 32 KB example, with the fix measured.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="region FLASH overflowed by N bytes: find what grew"><meta property="og:description" content="The failed link still wrote a map file. Compare it with the last good build to see which code grew and what pulled it in. A real 32 KB example, with the fix measured.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/flash-overflow.png"><meta property="og:image:alt" content="region FLASH overflowed by 10,516 bytes, and the printf reference behind it">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"region FLASH overflowed by N bytes: find what grew","description":"The failed link still wrote a map file. Compare it with the last good build to see which code grew and what pulled it in. A real 32 KB example, with the fix measured.","url":"https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html","mainEntityOfPage":"https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","image":["https://itainover-create.github.io/fw-mem-guard/media/flash-overflow.png"],"author":{"@type":"Organization","name":"FW Mem Guard","url":"https://itainover-create.github.io/fw-mem-guard/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FW Mem Guard","item":"https://itainover-create.github.io/fw-mem-guard/"},{"@type":"ListItem","position":2,"name":"region FLASH overflowed","item":"https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html"}]}]}</script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="linker-map-viewer.html">Map viewer</a><a href="index.html#labs">Labs</a><a href="github-action-memory-budget.html">CI proof</a><a href="SUPPORTED_INPUTS.html">Compatibility</a><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard" class="install">Install in VS Code</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><p class="tag">GNU ld · STM32CubeIDE, CMake, Make</p><h1>region FLASH overflowed by <em>10,516 bytes</em>. What grew?</h1><p class="lede">The failed link still wrote a map file, and it lists every byte the linker tried to place. Compare it with the last build that fitted before you change the linker script.</p><div class="actions"><a href="linker-map-viewer.html" class="btn">Compare my two map files</a><a href="linker-map-viewer.html#overflow">Open this example</a></div></div></div>
+<article class="wrap story">
+<h2 id="message">What the message says</h2>
+<p>This is a small Cortex-M0 program for a part with 32 KB of Flash. It worked until one line changed to <code>printf("supply %d mV\n", millivolts)</code>.</p>
+<pre tabindex="0"><code>ld: firmware.elf section `.text' will not fit in region `FLASH'
+ld: region `FLASH' overflowed by 10516 bytes
+Memory region         Used Size  Region Size  %age Used
+           FLASH:       43284 B        32 KB    132.09%</code></pre>
+<p>The number is what has to go: 43,284 B used minus 32,768 B available is 10,516 B. It does not say which code is responsible. The section it names is the first one that crossed the end, and that is often not the one that grew.</p>
+<h2 id="map">1. Keep the map of the failed link</h2>
+<p>A failed link leaves no ELF, so <code>size</code>, <code>nm</code> and Bloaty have nothing to open. The map file is there if the link command contains <code>-Wl,-Map=firmware.map</code>. STM32CubeIDE and CubeMX projects have it already. <a href="linker-map-viewer.html#find-map">Where to find it</a>.</p>
+<p>Copy it now, because the next build overwrites it. If the output also shows an <code>undefined reference</code>, fix that first: the linker may have stopped before it placed anything.</p>
+<h2 id="good">2. Build the last version that fitted</h2>
+<pre tabindex="0"><code>git worktree add ../last-good &lt;commit&gt;</code></pre>
+<p>Build that folder with the same toolchain and options and keep its map. You now have a before and an after.</p>
+<h2 id="compare">3. Compare the two maps</h2>
+<p>Open both in the <a href="linker-map-viewer.html">map viewer</a>. It runs in your browser and does not upload them. For this program it shows:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Growth of the example"><table class="costs"><caption>FLASH, 1,124 B → 43,284 B</caption><thead><tr><th scope="col">What changed</th><th scope="col">Bytes</th></tr></thead><tbody>
+<tr><th scope="row">Library code that <code>printf</code> in <code>main.o</code> pulled in</th><td>+36,577</td></tr>
+<tr class="fix"><th scope="row">including <code>_vfprintf_r</code>, the formatter</th><td>+9,876</td></tr>
+<tr class="fix"><th scope="row">and <code>_dtoa_r</code>, which converts floating point</th><td>+4,420</td></tr>
+<tr><th scope="row">The program's own files</th><td>−48</td></tr>
+</tbody></table></div>
+<p>The program prints an integer, but the default <code>printf</code> can also format floats, so the code for that is linked too. Nothing in the program itself needed trimming.</p>
+<h2 id="fix">4. Fix what grew</h2>
+<p>Adding <code>--specs=nano.specs</code> to the link and compile options selects newlib-nano. The same program then uses 4,388 B. <a href="linker-map-viewer.html#nano">See that comparison</a>. In STM32CubeIDE the option is under <em>MCU/MPU Settings → Runtime library → Reduced C</em>, and new projects start with it. The small library supports fewer format specifiers, so test the strings you print.</p>
+<p>Other lines that often turn out to be the cause, with their measured cost:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Common causes"><table class="costs"><caption>Added Flash in bytes, Cortex-M4, -Os</caption><thead><tr><th scope="col">The line</th><th scope="col">newlib-nano</th><th scope="col">Default library</th></tr></thead><tbody>
+<tr><th scope="row"><code>printf(&quot;%.1f&quot;)</code> after %d</th><td>+10,532</td><td>+8</td></tr>
+<tr><th scope="row"><code>assert(x)</code></th><td>+4,412</td><td>+15,560</td></tr>
+<tr><th scope="row"><code>static S s;</code> in a C++ function</th><td>+56</td><td>+80,880</td></tr>
+<tr><th scope="row"><code>new int[n]</code></th><td>+780</td><td>+80,896</td></tr>
+<tr><th scope="row"><code>x * 1.1</code> instead of 1.1f</th><td>+1,656</td><td>+1,656</td></tr>
+</tbody></table></div>
+<p><a href="flash-cost-of-one-line.html">All 24 measurements, and how to avoid the surprising ones</a></p>
+<h2 id="needed">If you need all of it</h2>
+<ul><li>Compile with <code>-ffunction-sections -fdata-sections</code> and link with <code>-Wl,--gc-sections</code>, so that unused functions are dropped.</li><li>Check that the release build uses <code>-Os</code> and not the debug level.</li><li>Try link-time optimization with <code>-flto</code>, and test the result again.</li><li>Raise <code>LENGTH</code> in the linker script only if the part really has that Flash and no bootloader, settings page or second image owns it.</li></ul>
+<h2 id="one">No good build to compare with?</h2>
+<p>Open the failed map alone. The viewer sorts it by size and still shows what pulled each library in.</p>
+<p>To use other tools, ask the linker to write the ELF anyway with <code>-Wl,--noinhibit-exec</code>. It prints the same overflow message but returns success, so use it for one look and take it out again. Do not flash that file.</p>
+<pre tabindex="0"><code>arm-none-eabi-nm --print-size --size-sort --radix=d firmware.elf</code></pre>
+<h2 id="ram">region RAM overflowed</h2>
+<p>The steps are the same and the usual suspects differ: large arrays, buffers, the heap and stack that the linker script reserves, and tables that lost their <code>const</code>. Such a table takes RAM as well as Flash. <a href="linker-map-viewer.html#missing-const">An example with 8,192 B</a>.</p>
+<section class="next"><h2>Find out one change earlier</h2><p>By the time a link fails, the last change gets the blame for all the growth before it. A limit on growth per change shows it in the pull request that adds it.</p><a class="btn" href="github-action-memory-budget.html">See a pull request that was blocked</a><p><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard">Check limits in VS Code</a> · <a href="CI_SETUP.html">Set it up in CI</a> · <a href="FIRMWARE_MEMORY_BUDGETS.html">Read a MAP file by hand</a></p></section>
+</article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a>
+<nav aria-label="Resources"><a href="linker-map-viewer.html">Map viewer</a><a href="region-flash-overflowed.html">Flash overflow</a><a href="flash-cost-of-one-line.html">Flash costs</a><a href="FIRMWARE_MEMORY_BUDGETS.html">Read a MAP file</a><a href="TRY_IT.html">Three code reviews</a><a href="CI_SETUP.html">CI setup</a><a href="SUPPORT.html">Support</a><a href="PRIVACY.html">Privacy</a><a href="LICENSE.txt">License terms</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav>
+<p>STM32 and STM32CubeIDE are trademarks of STMicroelectronics. FW Mem Guard is an independent project. Corrections and measurements from other toolchains: <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>.</p></div></footer></body></html>
