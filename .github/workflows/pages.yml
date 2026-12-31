@@ -31,6 +31,7 @@ jobs:
           cp linker-map-viewer.html region-flash-overflowed.html flash-cost-of-one-line.html site/
           cp review.css review.js lab-measurements.json action-evidence.json pr-demo-evidence.json site/
           cp google3af2e4bd5bf5938e.html site/
+          cp 3418ed38fb533ff8ecfac60a854e91ac.txt site/ # IndexNow key: lets Bing and others accept our page updates
           if [ -f sitemap.xml ]; then cp sitemap.xml site/; fi
           mkdir site/samples
           mkdir site/schema
