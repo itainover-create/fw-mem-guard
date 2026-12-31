@@ -150,3 +150,5 @@ footer nav{font-size:.96rem;gap:.6rem 1.25rem}
 .drillgrid .actions:has(.linktool) [data-share]{font-size:.94rem}
 .hero .case .actions{gap:.7rem}
 #your-builds:focus{outline-offset:-4px}
+.costs tbody th{white-space:normal;text-align:left;font-weight:500}.costs small{display:block;color:var(--mute);font-size:.88rem}.costs .fix th{padding-left:1.6rem;color:var(--mute);font-size:.95rem}.costs .grp th{background:var(--sheet);font-weight:740;padding-top:1.1rem}.costs tr:target{background:#fff4e2}
+@media (max-width:40rem){.costs{font-size:.92rem}.costs th,.costs td{padding:.6rem .35rem}.costs thead th{white-space:normal}.costs td{font-size:.95rem}.costs code{font-size:.88em}}

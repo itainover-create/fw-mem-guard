@@ -27,10 +27,11 @@
 <h1>How to read a GNU ld MAP file and set a Flash or RAM budget</h1>
 <p class="standfirst">If a linker map gives <code>.bss</code> a Flash load address, should you charge it to Flash? In this STM32 build the answer is no. Here is how to prove it, down to the last four bytes.</p>
 <p><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/451ddc758a108e71845d4311f2272d2d241b62af/lab-02-const-noload/artifacts/regression/firmware.map">Open the exact MAP</a> · <a href="https://github.com/itainover-create/fw-mem-guard-labs/archive/451ddc758a108e71845d4311f2272d2d241b62af.zip">Download the matching ELF and MAP files</a> · <a href="#workflow">Skip to budgets</a></p>
+<p>Only need the answer? The <a href="linker-map-viewer.html">map viewer</a> reads the file in your browser and lists what fills each region. This guide shows how to check it by hand.</p>
 <h2 id="generate">Get a map from the same link as the ELF</h2>
 <p>If you already have a map, jump to <a href="#read-map">Memory Configuration</a>. Otherwise add the following option to your existing GCC <em>link</em> command, not a compile-only step. The output directory must exist. Use a different filename for each image and keep the MAP and ELF from one completed link together.</p>
 <pre tabindex="0" data-example="link flag"><code>-Wl,-Map=firmware.map</code></pre>
-<p>For a direct GNU ld invocation use <code>-Map=firmware.map</code>. A failed link can still leave a file on disk; do not use it as a successful baseline. See the <a href="https://sourceware.org/binutils/docs/ld/Options.html">GNU ld options</a>.</p>
+<p>For a direct GNU ld invocation use <code>-Map=firmware.map</code>. A failed link can still leave a file on disk; do not use it as a successful baseline. It does show <a href="region-flash-overflowed.html">what overflowed the region</a>. See the <a href="https://sourceware.org/binutils/docs/ld/Options.html">GNU ld options</a>.</p>
 <h2 id="read-map">Start with bank origins, not symbol names</h2>
 <p>In the writable-table example from Lab 02, the relevant rows of <strong>Memory Configuration</strong> give the address range of each bank. These are capacities, not usage. Below, addresses and sizes are hexadecimal; the rows are condensed.</p>
 <pre><code>Bank     Origin       Length

@@ -27,6 +27,7 @@
 <h1>How to compare two Arm ELF files when GNU size shows no change</h1>
 <p class="standfirst">Both files say 8,320 bytes. Would a release check on that number catch a new 8 KiB SRAM cost? Try the <a href="TRY_IT.html#review-02">blind review</a> first, or reproduce the answer below.</p>
 <p><strong>You need:</strong> GNU Arm Binutils and two linked ELFs. The <a href="https://github.com/itainover-create/fw-mem-guard-labs/archive/451ddc758a108e71845d4311f2272d2d241b62af.zip">pinned lab archive</a> includes both, plus their maps. Extract it and work in <code>lab-02-const-noload/</code>. No hardware or recompilation. <a href="#workflow">Already have your own pairs?</a></p>
+<p>Have the two linker maps as well? The <a href="linker-map-viewer.html">map viewer</a> shows which library object grew and which file pulled it in, something an ELF does not record.</p>
 <h2>Start with identity, not file length</h2>
 <p>File size includes details such as symbols and debug information. Before comparing anything, check the ELF headers. The lab uses 32-bit, little-endian Arm executables, not relocatable objects. Use final files from the same target, layout and build configuration. If you changed optimization flags too, the difference is no longer a controlled test of one edit.</p>
 <pre tabindex="0" data-example="header checks"><code>arm-none-eabi-readelf -hW artifacts/baseline/firmware.elf
