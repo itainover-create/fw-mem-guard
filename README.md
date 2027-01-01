@@ -3,6 +3,7 @@
 **Have a `.map` file?** [Open it in the map viewer](https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html) to see what fills Flash and RAM, or compare two builds and see what grew and what pulled it in. It runs in your browser and uploads nothing.
 
 - [region FLASH overflowed by N bytes: find what grew](https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html)
+- [The linker says 90%, but the firmware does not fit: check your linker script](https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html)
 - [What one line of C or C++ costs in Flash, measured](https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html)
 
 ## Your firmware links. Would you ship the change?

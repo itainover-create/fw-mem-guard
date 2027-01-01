@@ -3,6 +3,7 @@
 <url><loc>https://itainover-create.github.io/fw-mem-guard/</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/START_HERE_EN.html</loc></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/SUPPORT.html</loc></url>
@@ -11,9 +12,9 @@
 <url><loc>https://itainover-create.github.io/fw-mem-guard/REAL_FIRMWARE.html</loc><lastmod>2026-12-30T21:37:33Z</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/TRY_IT.html</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/COMPARE_FIRMWARE_BUILDS.html</loc><lastmod>2026-12-31</lastmod></url>
-<url><loc>https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/FIRMWARE_MEMORY_BUDGETS.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/CI_SETUP.html</loc><lastmod>2026-12-31</lastmod></url>
-<url><loc>https://itainover-create.github.io/fw-mem-guard/SUPPORTED_INPUTS.html</loc><lastmod>2026-12-30T21:37:33Z</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/SUPPORTED_INPUTS.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/stm32-ccm-ram-budget.html</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html</loc><lastmod>2026-12-31</lastmod></url>
