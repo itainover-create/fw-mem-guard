@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOAD segment with RWX permissions: cause and fix (Arm GCC)</title><meta name="description" content="What the ld warning “has a LOAD segment with RWX permissions” means for firmware, the one-word fix in the linker script, and the one case that is a real mistake.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/load-segment-rwx-permissions.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="LOAD segment with RWX permissions: harmless, with one exception"><meta property="og:description" content="What the ld warning “has a LOAD segment with RWX permissions” means for firmware, the one-word fix in the linker script, and the one case that is a real mistake.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/load-segment-rwx-permissions.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/load-segment-rwx.png"><meta property="og:image:alt" content="The linker warning about a LOAD segment with RWX permissions, and the word READONLY that removes it">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"LOAD segment with RWX permissions: harmless, with one exception","description":"What the ld warning “has a LOAD segment with RWX permissions” means for firmware, the one-word fix in the linker script, and the one case that is a real mistake.","url":"https://itainover-create.github.io/fw-mem-guard/load-segment-rwx-permissions.html","mainEntityOfPage":"https://itainover-create.github.io/fw-mem-guard/load-segment-rwx-permissions.html","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","image":["https://itainover-create.github.io/fw-mem-guard/media/load-segment-rwx.png"],"author":{"@type":"Organization","name":"FW Mem Guard","url":"https://itainover-create.github.io/fw-mem-guard/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FW Mem Guard","item":"https://itainover-create.github.io/fw-mem-guard/"},{"@type":"ListItem","position":2,"name":"LOAD segment with RWX permissions","item":"https://itainover-create.github.io/fw-mem-guard/load-segment-rwx-permissions.html"}]}]}</script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="linker-map-viewer.html">Map viewer</a><a href="arm-gcc-linker-errors.html">Linker errors</a><a href="linker-script-checker.html">Script checks</a><a href="flash-ram-cost-calculator.html">Cost calculator</a><a href="index.html#labs">Labs</a><a href="github-action-memory-budget.html">CI proof</a><a href="SUPPORTED_INPUTS.html">Compatibility</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><p class="tag">GNU ld 2.39 and newer · Arm GCC · STM32</p><h1>“LOAD segment with RWX permissions”<br><em>Harmless, with one exception.</em></h1><p class="lede">The firmware works as before, and one word in the linker script removes the warning. In one case it points to a real mistake: a variable that was placed in Flash.</p><div class="actions"><a href="#fix" class="btn">Remove the warning</a><a href="#find">Find the section</a><a href="arm-gcc-linker-errors.html">Explain another message</a></div></div></div>
+<article class="wrap story">
+<pre tabindex="0"><code>ld: warning: firmware.elf has a LOAD segment with RWX permissions</code></pre>
+<h2 id="fix">The usual fix</h2>
+<p>Add <code>(READONLY)</code> to the three lines of the linker script that open these sections:</p>
+<pre tabindex="0"><code>.preinit_array (READONLY) :
+.init_array (READONLY) :
+.fini_array (READONLY) :</code></pre>
+<p>The word needs GCC 11 or newer. New STM32CubeIDE projects already have it, but an older project keeps the script it was created with.</p>
+<p>The firmware does not change. We linked the same program with and without the word, using ten toolchains from GCC 12 to 16, and the binaries were identical, byte for byte.</p>
+<h2 id="meaning">What the linker is telling you</h2>
+<p>The ELF file describes the program in blocks, called LOAD segments, and marks each one as readable, writable or executable. An operating system uses the marks to protect memory. When you program a microcontroller, only the bytes matter.</p>
+<p>Since version 2.39, ld warns when one block has all three marks. That is why the message often appears after a toolchain update, in a project that did not change. In most scripts the reason is <code>.init_array</code>, the list of functions that run before <code>main</code>. The compiler marks it as writable, and the script puts it next to the code. Even an empty C program has an entry there, because the compiler adds one.</p>
+<p>In a program for Linux, take the same warning seriously. There the marks do protect memory.</p>
+<h2 id="find">Find the section that causes it</h2>
+<pre tabindex="0"><code>arm-none-eabi-objdump -h firmware.elf</code></pre>
+<p>Every section has two lines. The first one shows its address, and the second one its marks:</p>
+<pre tabindex="0" class="columns"><code>  1 .text         0000006c  08000008  08000008  00001008  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  2 .init_array   00000004  08000074  08000074  00001074  2**2
+                  CONTENTS, ALLOC, LOAD, DATA</code></pre>
+<p>Here <code>.init_array</code> is in Flash and has no <code>READONLY</code>.</p>
+<div class="scroll textdata stack" tabindex="0" role="region" aria-label="Causes of the warning"><table><thead><tr><th scope="col">What you see</th><th scope="col">What it is</th><th scope="col">What to do</th></tr></thead><tbody>
+<tr><th scope="row"><code>.init_array</code>, <code>.preinit_array</code> or <code>.fini_array</code> in Flash without READONLY</th><td>The usual case</td><td><a href="#fix">Add (READONLY)</a></td></tr>
+<tr><th scope="row">Another section in Flash without READONLY</th><td>A variable in Flash</td><td><a href="#variable">Add const, or move it to RAM</a></td></tr>
+<tr><th scope="row"><code>.data</code> in RAM with CODE</th><td>A function that runs from RAM</td><td><a href="#ram-function">Turn the warning off</a></td></tr>
+<tr><th scope="row">All sections in RAM</th><td>A program that runs from RAM</td><td><a href="#off">Turn the warning off</a></td></tr>
+</tbody></table></div>
+<h2 id="variable">The exception: a variable in Flash</h2>
+<pre tabindex="0"><code>__attribute__((section(&quot;.serial&quot;))) unsigned serial = 1;</code></pre>
+<p>Here the linker script places <code>.serial</code> in Flash, and <code>const</code> is missing. Reading the variable works, so the mistake is easy to miss. Writing does not work: an ordinary store cannot change Flash, and on many parts it ends in a HardFault. If nothing writes to the variable, add <code>const</code>, and the warning is gone. If something does, its section belongs in RAM.</p>
+<p>For a value that is patched into the image after the build, use <code>const volatile</code>, so that the compiler does not copy the old value into the code. Before version 13, GCC marked such a section as writable. With an older compiler, add <code>(READONLY)</code> to this section too.</p>
+<h2 id="ram-function">A function that runs from RAM</h2>
+<p>Many scripts collect <code>.RamFunc</code> inside <code>.data</code>, so the startup code copies these functions to RAM together with the variables. One block then holds code and variables and needs all three marks. Nothing is wrong, and turning the warning off is the right answer.</p>
+<p>A section of its own for the functions removes the warning as well, but then the startup code must copy that section too. If it does not, the first call jumps into memory that was never filled.</p>
+<h2 id="off">Turn the warning off</h2>
+<pre tabindex="0"><code>-Wl,--no-warn-rwx-segments</code></pre>
+<ul><li><strong>STM32CubeIDE:</strong> project properties, C/C++ Build, Settings, MCU/MPU GCC Linker, Miscellaneous, Other flags. A C++ project has MCU/MPU G++ Linker instead.</li><li><strong>CMake:</strong> <code>target_link_options(firmware PRIVATE -Wl,--no-warn-rwx-segments)</code></li><li><strong>Makefile:</strong> add it to the options of the link command, usually <code>LDFLAGS</code>.</li></ul>
+<p>Look for the section first, because the option also hides a variable in Flash. The Raspberry Pi Pico SDK and the STM32 Arduino core set it for you.</p>
+<p><strong>Do not use <code>-Wl,--no-warnings</code> or <code>-Wl,-w</code> for this.</strong> The RWX warning is still printed, and errors are hidden instead: a program that does not fit into Flash links without a message. We saw this with all ten toolchains that know the option. <a href="arm-gcc-linker-errors.html#no-warnings">What else it hides</a></p>
+<h2 id="old">If the linker does not know the word or the option</h2>
+<pre tabindex="0"><code>link.ld:15: non constant or forward reference address expression for section .init_array
+ld: unrecognized option '--no-warn-rwx-segments'</code></pre>
+<p>The first message means that this linker takes <code>READONLY</code> for an address. It came with GCC 10 or earlier. The second one means that it is older than 2.39. Neither of them has the warning, so remove the word or the option.</p>
+<h2 id="repeat">Repeat it on your toolchain</h2>
+<pre tabindex="0"><code>git clone https://github.com/itainover-create/fw-mem-guard-labs
+cd fw-mem-guard-labs/linker-errors
+ARM_GCC=/path/to/bin/arm-none-eabi- node run.mjs --show rwx rwx-ramfunc rwx-variable</code></pre>
+<p>Each case is a small program that causes the warning, with its fix. <a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/linker-errors">The folder</a> also has the results for thirteen toolchains.</p>
+<section class="next"><h2>More messages in the same build?</h2><p>Find the first specific diagnostic in the index and compare it with a working example.</p><a class="btn" href="arm-gcc-linker-errors.html">Browse GNU ld messages</a><p><a href="undefined-reference-exit-sbrk-write.html">_close is not implemented and will always fail</a> · <a href="region-flash-overflowed.html">region FLASH overflowed</a> · <a href="linker-map-viewer.html">Map viewer</a></p></section>
+</article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a>
+<nav aria-label="Resources"><a href="linker-map-viewer.html">Map viewer</a><a href="arm-gcc-linker-errors.html">Linker errors</a><a href="linker-script-checker.html">Script checks</a><a href="flash-ram-cost-calculator.html">Cost calculator</a><a href="region-flash-overflowed.html">Flash overflow</a><a href="region-ram-overflowed.html">RAM overflow</a><a href="flash-overflow-not-reported.html">Unreported overflow</a><a href="flash-cost-of-one-line.html">Flash costs</a><a href="FIRMWARE_MEMORY_BUDGETS.html">Read a MAP file</a><a href="TRY_IT.html">Three code reviews</a><a href="CI_SETUP.html">CI setup</a><a href="SUPPORT.html">Support</a><a href="PRIVACY.html">Privacy</a><a href="LICENSE.txt">License terms</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav>
+<p>STM32 and STM32CubeIDE are trademarks of STMicroelectronics. FW Mem Guard is an independent project. Corrections and measurements from other toolchains: <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>.</p></div></footer></body></html>

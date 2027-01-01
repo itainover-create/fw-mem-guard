@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>undefined reference to _exit, _sbrk or _write (Arm GCC)</title><meta name="description" content="Link with nosys.specs, or add one small syscalls.c. What nano.specs and nosys.specs change, which C function needs which system call, and why printf can stay silent.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="undefined reference to _exit, _sbrk or _write: what the C library expects"><meta property="og:description" content="Link with nosys.specs, or add one small syscalls.c. What nano.specs and nosys.specs change, which C function needs which system call, and why printf can stay silent.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/undefined-reference-sbrk.png"><meta property="og:image:alt" content="undefined reference to _exit, _sbrk and _write, and the two options nano.specs and nosys.specs">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"undefined reference to _exit, _sbrk or _write: what the C library expects","description":"Link with nosys.specs, or add one small syscalls.c. What nano.specs and nosys.specs change, which C function needs which system call, and why printf can stay silent.","url":"https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html","mainEntityOfPage":"https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","image":["https://itainover-create.github.io/fw-mem-guard/media/undefined-reference-sbrk.png"],"author":{"@type":"Organization","name":"FW Mem Guard","url":"https://itainover-create.github.io/fw-mem-guard/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FW Mem Guard","item":"https://itainover-create.github.io/fw-mem-guard/"},{"@type":"ListItem","position":2,"name":"undefined reference to _exit, _sbrk, _write","item":"https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html"}]}]}</script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="linker-map-viewer.html">Map viewer</a><a href="arm-gcc-linker-errors.html">Linker errors</a><a href="linker-script-checker.html">Script checks</a><a href="flash-ram-cost-calculator.html">Cost calculator</a><a href="index.html#labs">Labs</a><a href="github-action-memory-budget.html">CI proof</a><a href="SUPPORTED_INPUTS.html">Compatibility</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><p class="tag">Arm GCC · newlib and newlib-nano</p><h1>undefined reference to _exit, _sbrk or _write<br><em>What the C library expects from you</em></h1><p class="lede">The C library of the Arm toolchain calls an operating system for output, heap memory and exit. Firmware has none, so you link functions that do nothing, or you write a few short ones.</p><div class="actions"><a href="#fix" class="btn">Make it link</a><a href="#syscalls">Get a syscalls.c</a><a href="#silent">printf prints nothing</a></div></div></div>
+<article class="wrap story">
+<h2 id="fix">The quick fix</h2>
+<pre tabindex="0"><code>arm-none-eabi-gcc … --specs=nosys.specs -o firmware.elf</code></pre>
+<p>The option belongs in the link command. It adds <code>libnosys.a</code>, a small library with empty versions of these functions. The program links, <code>malloc</code> works, and the text of <code>printf</code> goes nowhere. In STM32CubeIDE the same choice is in the project properties under MCU/MPU GCC Linker, General, System calls: Minimal implementation.</p>
+<p>If the name in the message is <code>end</code> or <code>_end</code>, the linker script does not say where the heap starts. <a href="arm-gcc-linker-errors.html#end-symbol">Add that symbol</a>.</p>
+<h2 id="specs">nano.specs and nosys.specs are two different choices</h2>
+<div class="scroll textdata stack" tabindex="0" role="region" aria-label="What the specs files select"><table><thead><tr><th scope="col">Link option</th><th scope="col">What it selects</th></tr></thead><tbody>
+<tr><th scope="row"><code>--specs=nano.specs</code></th><td>The small C library, newlib-nano. One <code>printf</code> costs 4,092 B of Flash instead of 34,232 B. It leaves out <a href="#silent">some <code>printf</code> formats</a> and <a href="#exceptions">C++ exceptions</a>.</td></tr>
+<tr><th scope="row"><code>--specs=nosys.specs</code></th><td>System calls that do nothing.</td></tr>
+<tr><th scope="row"><code>--specs=rdimon.specs</code></th><td>System calls that go to the debugger (semihosting). Call <code>initialise_monitor_handles()</code> before the first output. Without a debugger, the program stops there in a HardFault.</td></tr>
+</tbody></table></div>
+<p>The first option chooses the library and the other two choose the system calls, so most projects use <code>nano.specs</code> together with one of the other two, or with their own functions.</p>
+<h2 id="table">Which function needs which system call</h2>
+<p>You only need what your code reaches. Two groups come back all the time. Seven functions belong to output: <code>_write</code>, <code>_sbrk</code>, <code>_close</code>, <code>_fstat</code>, <code>_isatty</code>, <code>_lseek</code> and <code>_read</code>. Three belong to exit: <code>_exit</code>, <code>_kill</code> and <code>_getpid</code>.</p>
+<div class="scroll textdata stack" tabindex="0" role="region" aria-label="System calls by function"><table><caption>Arm GNU 15.3. The builds of Arm, ST, xPack and Arch Linux from GCC 13 to 16 give the same result.</caption><thead><tr><th scope="col">Your code uses</th><th scope="col">newlib-nano</th><th scope="col">Default library</th></tr></thead><tbody>
+<tr><th scope="row"><code>printf, puts</code></th><td data-library="newlib-nano">output group</td><td data-library="Default library">all ten, for puts the output group</td></tr>
+<tr><th scope="row"><code>snprintf, sscanf</code></th><td data-library="newlib-nano"><code>_sbrk</code></td><td data-library="Default library">all ten</td></tr>
+<tr><th scope="row"><code>malloc, strdup</code></th><td data-library="newlib-nano"><code>_sbrk</code></td><td data-library="Default library"><code>_sbrk</code></td></tr>
+<tr><th scope="row"><code>assert</code></th><td data-library="newlib-nano">all ten</td><td data-library="Default library">all ten</td></tr>
+<tr><th scope="row"><code>rand, strtok</code></th><td data-library="newlib-nano">all ten</td><td data-library="Default library">none</td></tr>
+<tr><th scope="row"><code>strtod</code></th><td data-library="newlib-nano">all ten</td><td data-library="Default library">all ten</td></tr>
+<tr><th scope="row"><code>localtime</code></th><td data-library="newlib-nano">all ten</td><td data-library="Default library"><code>_sbrk</code></td></tr>
+<tr><th scope="row"><code>abort</code></th><td data-library="newlib-nano">exit group</td><td data-library="Default library">exit group</td></tr>
+<tr><th scope="row"><code>exit</code></th><td data-library="newlib-nano"><code>_exit</code></td><td data-library="Default library"><code>_exit</code></td></tr>
+<tr><th scope="row"><code>time</code></th><td data-library="newlib-nano"><code>_gettimeofday</code></td><td data-library="Default library"><code>_gettimeofday</code></td></tr>
+<tr><th scope="row"><code>clock</code></th><td data-library="newlib-nano"><code>_times</code></td><td data-library="Default library"><code>_times</code></td></tr>
+<tr><th scope="row"><code>fopen</code></th><td data-library="newlib-nano">output group and <code>_open</code></td><td data-library="Default library">output group and <code>_open</code></td></tr>
+<tr><th scope="row"><code>sinf, sqrtf, pow, strerror</code></th><td data-library="newlib-nano">none</td><td data-library="Default library">none</td></tr>
+<tr><th scope="row"><code>new, std::vector, std::string</code></th><td data-library="newlib-nano"><code>_sbrk</code> and the exit group</td><td data-library="Default library">all ten</td></tr>
+<tr><th scope="row"><code>static S s; inside a C++ function</code></th><td data-library="newlib-nano">none</td><td data-library="Default library">all ten</td></tr>
+<tr><th scope="row"><code>throw</code></th><td data-library="newlib-nano"><code>_sbrk</code> and the exit group</td><td data-library="Default library">all ten</td></tr>
+</tbody></table></div>
+<p>The surprises come from checks inside the library. In newlib-nano, <code>rand</code> and <code>strtok</code> allocate memory on first use and call <code>assert</code> if that fails, and <code>assert</code> prints. The packages of Debian and Ubuntu were built differently, so a few rows change there. <a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/linker-errors/results">All thirteen toolchains</a></p>
+<h2 id="syscalls">A syscalls.c that links without warnings</h2>
+<p>It covers all ten functions. Add it to the project and remove <code>--specs=nosys.specs</code>. Compile it as C. In a C++ file the functions need <code>extern "C"</code>.</p>
+<pre tabindex="0"><code>// The functions that the C library expects from an operating system.
+// uart_send is yours. It sends the text and returns when it is done.
+#include &lt;errno.h&gt;
+#include &lt;stddef.h&gt;
+#include &lt;sys/stat.h&gt;
+
+void uart_send(const char *text, int length);
+
+int _write(int file, char *text, int length) {
+  (void)file;
+  uart_send(text, length);
+  return length;
+}
+int _read(int file, char *text, int length) {
+  (void)file; (void)text; (void)length;
+  return 0;
+}
+int _close(int file) { (void)file; return -1; }
+int _lseek(int file, int offset, int from) {
+  (void)file; (void)offset; (void)from;
+  return 0;
+}
+int _fstat(int file, struct stat *info) {
+  (void)file;
+  info-&gt;st_mode = S_IFCHR;
+  return 0;
+}
+int _isatty(int file) { (void)file; return 1; }
+int _getpid(void) { return 1; }
+int _kill(int pid, int signal) {
+  (void)pid; (void)signal;
+  errno = EINVAL;
+  return -1;
+}
+void _exit(int status) { (void)status; for (;;) { } }
+
+// Heap memory starts at `end`, after .bss. The last 1 KB of RAM
+// stays free for the stack. Both symbols come from the linker script.
+void *_sbrk(ptrdiff_t size) {
+  extern char end[], _estack[];
+  static char *top = end;
+  char *old = top;
+  if (size &gt; _estack - top - 1024) {
+    errno = ENOMEM;
+    return (void *)-1;
+  }
+  top += size;
+  return old;
+}</code></pre>
+<p>Then connect it to a UART, here with the STM32 HAL:</p>
+<pre tabindex="0"><code>void uart_send(const char *text, int length) {
+  HAL_UART_Transmit(&amp;huart2, (uint8_t *)text, length, HAL_MAX_DELAY);
+}</code></pre>
+<p>We compiled and linked it with thirteen toolchains from GCC 8 to 16, for Cortex-M0+ and Cortex-M4F, with and without optimization. There was no warning in any of them. If an RTOS calls <code>malloc</code> from several tasks, the heap also needs a lock: see <code>__malloc_lock</code> in the newlib manual.</p>
+<p>A project made by STM32CubeIDE already has <code>syscalls.c</code> and <code>sysmem.c</code>. There, <code>_write</code> calls <code>__io_putchar</code> for every character, and you only write that one function:</p>
+<pre tabindex="0"><code>int __io_putchar(int ch) {
+  HAL_UART_Transmit(&amp;huart2, (uint8_t *)&amp;ch, 1, HAL_MAX_DELAY);
+  return ch;
+}</code></pre>
+<h2 id="silent">printf prints nothing, or only a part</h2>
+<ul><li><strong>There is no <code>\n</code> at the end.</strong> The library collects the text and sends it at the end of the line. Add <code>\n</code>, call <code>fflush(stdout)</code>, or turn the buffer off at the start of <code>main</code>: <code>setvbuf(stdout, NULL, _IONBF, 0);</code> That also saves 1,032 B of heap.</li><li><strong>The empty <code>_write</code> is linked.</strong> Search the map file for <code>libnosys.a(write.o)</code>. If it is there, your own function is missing from the link, has another name, or was compiled as C++ without <code>extern "C"</code>.</li><li><strong><code>__io_putchar</code> is missing.</strong> The file of STM32CubeIDE links without it. The linker replaces the call with an instruction that does nothing.</li><li><strong>The place of a <code>%f</code> is empty.</strong> newlib-nano leaves it out, and STM32CubeIDE marks the line with “The float formatting support is not enabled”. Add <code>-u _printf_float</code> to the link, for 10,532 B of Flash, or <a href="newlib-nano-printf-float-flash.html">print tenths as an integer</a>.</li><li><strong>You see <code>zu</code> or <code>ld</code> instead of the number.</strong> newlib-nano does not know <code>%zu</code>, <code>%lld</code>, <code>%hhu</code>, <code>%td</code> and <code>%jd</code>, and prints the letters. If the value fits in 32 bits, cast it to <code>unsigned long</code> and use <code>%lu</code>.</li></ul>
+<h2 id="warnings">warning: _close is not implemented and will always fail</h2>
+<p>Newer toolchains print this for the empty functions of <code>nosys.specs</code>. We saw it with the builds of Arm, ST and xPack from GCC 12.3 on, and with Debian 13. The warning does not say that the function is in your firmware. Since GCC 13.3 the next line admits it: “the message above does not take linker garbage collection into account”. An empty <code>main</code> gets four of these warnings. To see what is really linked, run:</p>
+<pre tabindex="0"><code>arm-none-eabi-nm firmware.elf | grep -wE &quot;_(close|fstat|isatty|lseek|read|write|sbrk|exit|kill|getpid)&quot;</code></pre>
+<p>If nothing is printed, none of them is in the firmware, and the warnings mean nothing. If you see <code>_write</code>, check that it is yours. With your own <code>syscalls.c</code> the warnings are gone. <code>-Wl,--no-warnings</code> would silence them too, but it also hides errors such as <code>undefined reference</code>. <a href="arm-gcc-linker-errors.html#no-warnings">What it does</a></p>
+<h2 id="exceptions">catch does not work with nano.specs</h2>
+<p>This one comes without any message. The C++ library that <code>nano.specs</code> selects was built without the tables that an exception needs to find its <code>catch</code>. The program links, and the first <code>throw</code> ends in <code>abort()</code>, also inside <code>try</code>. That was the result in an emulator with all thirteen toolchains we tried, GCC 8.3 to 16.2. <a href="flash-cost-of-one-line.html#exceptions">Check your toolchain</a>.</p>
+<p>If you want exceptions, keep the small C library and take the other C++ library:</p>
+<pre tabindex="0"><code>arm-none-eabi-g++ … --specs=nano.specs -l:libstdc++.a</code></pre>
+<p>In STM32CubeIDE this is the runtime library “Reduced C, standard C++”. Our example then costs 50,116 B of Flash. It costs 11,192 B only if you also replace the handler for uncaught exceptions with an empty one of your own:</p>
+<pre tabindex="0"><code>namespace __gnu_cxx { void __verbose_terminate_handler() { for (;;) { } } }</code></pre>
+<p>The <a href="linker-map-viewer.html">map viewer</a> tells you if your firmware contains a <code>throw</code> that cannot be caught.</p>
+<h2 id="repeat">Repeat it on your toolchain</h2>
+<pre tabindex="0"><code>git clone https://github.com/itainover-create/fw-mem-guard-labs
+cd fw-mem-guard-labs/linker-errors
+ARM_GCC=/path/to/bin/arm-none-eabi- node needs.mjs</code></pre>
+<p>The script links one small program for each row of the table and reads what is undefined. <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/linker-errors/syscalls.c">syscalls.c</a> is in the same folder, and the emulator tests are in <a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/ram-cost">ram-cost</a>.</p>
+<section class="next"><h2>Another message in the same build?</h2><p>Find the first specific diagnostic in the index and compare it with a working example.</p><a class="btn" href="arm-gcc-linker-errors.html">Browse GNU ld messages</a><p><a href="flash-cost-of-one-line.html">What one line costs in Flash</a> · <a href="region-ram-overflowed.html">What it costs in RAM</a> · <a href="load-segment-rwx-permissions.html">LOAD segment with RWX permissions</a></p></section>
+</article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a>
+<nav aria-label="Resources"><a href="linker-map-viewer.html">Map viewer</a><a href="arm-gcc-linker-errors.html">Linker errors</a><a href="linker-script-checker.html">Script checks</a><a href="flash-ram-cost-calculator.html">Cost calculator</a><a href="region-flash-overflowed.html">Flash overflow</a><a href="region-ram-overflowed.html">RAM overflow</a><a href="flash-overflow-not-reported.html">Unreported overflow</a><a href="flash-cost-of-one-line.html">Flash costs</a><a href="FIRMWARE_MEMORY_BUDGETS.html">Read a MAP file</a><a href="TRY_IT.html">Three code reviews</a><a href="CI_SETUP.html">CI setup</a><a href="SUPPORT.html">Support</a><a href="PRIVACY.html">Privacy</a><a href="LICENSE.txt">License terms</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav>
+<p>STM32 and STM32CubeIDE are trademarks of STMicroelectronics. FW Mem Guard is an independent project. Corrections and measurements from other toolchains: <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>.</p></div></footer></body></html>

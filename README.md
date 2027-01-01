@@ -2,9 +2,28 @@
 
 **Have a `.map` file?** [Open it in the map viewer](https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html) to see what fills Flash and RAM, or compare two builds and see what grew and what pulled it in. It runs in your browser and uploads nothing.
 
+**The link failed?** [Look up the first GNU ld message](https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html) to see what each message means and what to fix first.
+
+**It links, but does not run?** [Use the VS Code script checks](https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html) to find mistakes that the linker does not report.
+
+**What does a line cost?** [Choose the lines that you use](https://itainover-create.github.io/fw-mem-guard/flash-ram-cost-calculator.html), with your compiler and processor, and see Flash, RAM, heap and stack.
+
 - [region FLASH overflowed by N bytes: find what grew](https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html)
 - [The linker says 90%, but the firmware does not fit: check your linker script](https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html)
+- [region RAM overflowed: find what fills it](https://itainover-create.github.io/fw-mem-guard/region-ram-overflowed.html)
+- [undefined reference to _exit, _sbrk or _write](https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html)
+- [LOAD segment with RWX permissions](https://itainover-create.github.io/fw-mem-guard/load-segment-rwx-permissions.html)
 - [What one line of C or C++ costs in Flash, measured](https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html)
+
+**In VS Code** [Download Linker Map Viewer 1.0.0](downloads/README.md) for local map comparisons and 20 linker script checks.
+
+## C memory experiments
+
+Use a C11 compiler for the first exercise and Python with the supplied ELF files for the other two.
+
+- [Structure padding, alignment and sizeof](https://itainover-create.github.io/fw-mem-guard/c-struct-padding-sizeof.html)
+- [Why removing const can consume 8 KiB of SRAM](https://itainover-create.github.io/fw-mem-guard/const-sram-experiment.html)
+- [The Flash cost of one decimal place](https://itainover-create.github.io/fw-mem-guard/printf-flash-experiment.html)
 
 ## Your firmware links. Would you ship the change?
 

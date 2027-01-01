@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'sha256-8/PmU4FaeIRJIXUIDHYdVPDeYv4s4wwliFZHAgQZ/XQ='; img-src data:; base-uri 'none'; form-action 'none'">
+<title>GNU ld errors in an Arm build and how to fix them</title>
+<meta name="description" content="A GNU ld troubleshooting guide for Arm GCC. Trace undefined symbols, overflows and library errors through measured examples and fixes.">
+<link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23081e29'/%3E%3Cpath stroke='%2369efd1' stroke-width='4' d='M6 9h9M6 16h20M6 23h13'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b2530">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="GNU ld errors in an Arm build"><meta property="og:description" content="63 messages of GNU ld for Arm firmware. 86 mistakes were made on purpose, and each fix was linked again.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/undefined-reference-sbrk.png"><meta property="og:image:alt" content="Examples of undefined references to _exit, _sbrk and _write in a GNU ld build"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"GNU ld errors in an Arm build and how to fix them","description":"A GNU ld troubleshooting guide for Arm GCC. Trace undefined symbols, overflows and library errors through measured examples and fixes.","url":"https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html","mainEntityOfPage":"https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","image":["https://itainover-create.github.io/fw-mem-guard/media/undefined-reference-sbrk.png"],"author":{"@type":"Organization","name":"FW Mem Guard","url":"https://itainover-create.github.io/fw-mem-guard/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FW Mem Guard","item":"https://itainover-create.github.io/fw-mem-guard/"},{"@type":"ListItem","position":2,"name":"Arm GCC linker errors","item":"https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html"}]}]}</script>
+<style>:root{--ink:#0b2530;--night:#081e29;--teal:#076356;--mint:#69efd1;--gold:#ffbd76;--line:#c4d6d6;--sheet:#eff6f5;--mute:#405e68;--rust:#a33a00;--code:ui-monospace,"Cascadia Mono",Consolas,monospace;font:100%/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-block-start:1rem}
+body,h1,h2,h3,p,ol,ul,dl{margin:0}
+p,li,dd,h1,h2,h3,a,code,th{overflow-wrap:anywhere}
+a{color:var(--teal);text-underline-offset:.22em;text-decoration-thickness:.08em}
+a:hover{text-decoration-thickness:.15em}
+:focus-visible{outline:.2rem solid #994100;outline-offset:.2rem}
+.skip{position:absolute;background:#fff;padding:1rem;left:.5rem;top:-10rem;z-index:2}.skip:focus{top:.5rem}
+.wrap{width:min(100% - clamp(1.6rem,6vw,8rem),77rem);margin:auto}
+header,footer,.hero{background:var(--night);color:#f8fcfc}
+header{border-bottom:1px solid #28505c}
+.nav,.brand,nav,.row{display:flex;gap:.7rem 1.3rem;align-items:center;flex-wrap:wrap}
+.nav{justify-content:space-between;padding-block:.9rem}
+.brand{gap:.65rem;color:#fff;font-weight:780;font-size:1.18rem;letter-spacing:-.035em;text-decoration:none;flex-wrap:nowrap}
+header nav a{color:#d9e8eb;text-decoration:none;font-size:.94rem;font-weight:610}header nav a:hover{text-decoration:underline}
+header .install{border:1px solid #619a99;border-radius:.5rem;padding:.35rem .8rem}
+.hero a,footer a{color:var(--mint)}
+:is(header,footer,.hero) :focus-visible{outline-color:var(--gold)}
+.hero{background:linear-gradient(120deg,#09232e 35%,#103942);padding:clamp(1.3rem,3vw,2.4rem) 0 clamp(1.4rem,3vw,2.2rem)}
+h1,h2,h3{line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(1.9rem,4.2vw,3.1rem)}h1 em{color:var(--mint);font-style:normal}
+h2{font-size:clamp(1.5rem,2.8vw,2.15rem)}h3{font-size:1.15rem;letter-spacing:-.02em}
+.lede{font-size:clamp(1.03rem,1.5vw,1.17rem);color:#d4e8ea;max-width:86ch;margin-top:.7rem}
+.drops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-top:1.4rem}
+.drop{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .8rem;align-items:center;border:2px dashed #5d8c93;border-radius:.9rem;padding:1.05rem 1.2rem;background:#0a222d;cursor:pointer;min-width:0}
+.drop:hover,.drop.hot{border-color:var(--mint);background:#0d2d39}
+.drop.filled{border-style:solid;border-color:var(--mint)}
+.drop b{font-size:1.1rem}.drop .pick{grid-column:2;grid-row:1/3;border:1px solid var(--mint);border-radius:.5rem;padding:.45rem .8rem;color:var(--mint);font-weight:700;white-space:nowrap}.drop:hover .pick{background:var(--mint);color:var(--night)}.drop .fname{grid-column:1/-1}.drop span{color:#c1d9df;font-size:.95rem}.drop .fname{color:var(--mint);font-family:var(--code);font-size:.9rem;overflow-wrap:anywhere}.drop .fname:empty{display:none}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:0}
+.drop:focus-within{outline:.2rem solid var(--gold);outline-offset:.2rem}
+.privacy{margin-top:.9rem;color:#c1d9df;font-size:.95rem;max-width:75ch}
+button,.btn{display:inline-flex;align-items:center;min-height:2.5rem;padding:.5rem .9rem;border:1px solid var(--line);border-radius:.55rem;background:#fff;color:var(--ink);font:inherit;font-size:.95rem;font-weight:650;text-decoration:none;cursor:pointer;line-height:1.25;text-align:left}
+button:hover,.btn:hover{border-color:var(--teal);background:var(--sheet)}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.main{background:var(--teal);border-color:var(--teal);color:#fff}.btn.main:hover{background:#084d48}
+.hero button{background:transparent;border-color:#5d8c93;color:#f8fcfc}.hero button:hover{background:#12404c}.hero button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--night)}
+.samples{margin-top:1.1rem;gap:.5rem .6rem}.samples>span{color:#c1d9df;font-size:.95rem;margin-right:.2rem}
+#note{min-height:0;margin-top:.7rem;color:var(--mint);font-weight:600}#note:empty{display:none}#note.bad{color:var(--gold)}
+.busy{cursor:progress}.busy .drop{opacity:.6}
+#results{padding-block:clamp(1.4rem,3vw,2.4rem)}
+.eyebrow{font-family:var(--code);font-size:.86rem;color:var(--teal);font-weight:650}
+#headline{margin:.25rem 0 .35rem;font-size:clamp(1.6rem,3.4vw,2.5rem)}#headline.bad{color:var(--rust)}
+#story{max-width:78ch;font-size:1.08rem}#about{max-width:78ch;color:var(--mute);margin-top:.45rem}
+.regions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.6rem;margin:1.2rem 0}
+.region{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .6rem;padding:.75rem .9rem;align-items:baseline;border-radius:.7rem;background:#fff}
+.region[aria-selected=true]{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal);background:var(--sheet)}
+.rname{font-weight:760;overflow-wrap:anywhere}.rdelta{font-family:var(--code);font-weight:700;font-variant-numeric:tabular-nums}.rdelta.bad{color:var(--rust)}
+.bar{grid-column:1/-1;display:flex;height:.55rem;background:#dbe7e6;border-radius:.3rem;overflow:hidden}.bar i,.meter-line i{display:block;height:100%}
+.kept{background:#5c8f8b}.grown{background:#e08a2e}.over{background:#b3260b;border-left:3px solid var(--night)}.saved{background:repeating-linear-gradient(135deg,#9cc9bf 0 4px,#dff0ec 4px 8px)}
+.rsub{grid-column:1/-1;font-size:.87rem;font-weight:450;color:var(--mute);font-variant-numeric:tabular-nums}
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.8rem;margin-bottom:1.3rem}
+.box{border:1px solid var(--line);border-radius:.8rem;padding:1rem 1.15rem;background:var(--sheet);min-width:0}
+.box ul{list-style:none;padding:0;margin-top:.5rem}.box li{padding-block:.35rem}.box li+li{border-top:1px solid var(--line)}
+#cause-list b{font-family:var(--code);font-variant-numeric:tabular-nums}#cause-list small{display:block;color:var(--mute);font-size:.88rem}
+.tools{justify-content:space-between;margin-bottom:.6rem}.tools .row{gap:.4rem}
+input[type=search],input[type=number]{font:inherit;padding:.5rem .7rem;border:1px solid #96b2b5;border-radius:.5rem;color:var(--ink);background:#fff;min-width:0;width:100%}
+.find{flex:1 1 14rem;max-width:24rem}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;table-layout:fixed}
+thead th{font-size:.86rem;color:var(--mute);text-align:right;padding:.4rem .6rem;border-bottom:2px solid var(--line);font-weight:650}thead th:last-child{text-align:left}
+tbody td,tbody th{padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.n{text-align:right;font-family:var(--code);font-size:.94rem;white-space:nowrap}td.n:first-child{font-weight:700}
+.c1,.c2,.c3{width:6.6rem}
+tbody th{text-align:left;font-weight:600}.what{font-family:var(--code);font-size:.94rem}
+.line{display:block;font-weight:400;font-size:.88rem;color:var(--mute);line-height:1.45}
+.meter-line{display:block;height:.3rem;margin:.25rem 0 .15rem;max-width:26rem}.meter-line i{border-radius:.2rem}
+.chip{font:650 .74rem/1.4 system-ui,sans-serif;border-radius:.3rem;padding:.08rem .4rem;background:#fbe3c8;color:#6b3700;margin-left:.25rem;white-space:nowrap}.chip.gone{background:#d8ece7;color:#07493f}
+#count{color:var(--mute);font-size:.92rem;margin:.6rem 0}
+#notes{padding-left:1.2rem;margin-top:1.1rem;color:var(--mute);font-size:.95rem;max-width:80ch}#notes li+li{margin-top:.4rem}
+.guard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(1rem,3vw,2.2rem);margin-top:1.8rem;border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,2.6vw,1.7rem);background:var(--sheet)}
+.guard>*{min-width:0}.guard p{margin-top:.6rem}.guard label{display:block;font-weight:650;margin-top:.9rem;font-size:.95rem}.guard input{max-width:12rem;margin-top:.25rem}
+output{display:block;font-weight:750;margin-top:.6rem;color:var(--teal)}output[data-verdict=over]{color:var(--rust)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--night);color:#c8f7ee;border-radius:.7rem;padding:1rem;font:.86rem/1.5 var(--code);overflow:auto;margin:0}
+code{font-family:var(--code);font-size:.92em;background:#e1edeb;color:#0b393a;border-radius:.2rem;padding:.08em .25em}code.keep{white-space:nowrap}pre code{background:none;color:inherit;padding:0}.hero code{background:#17424e;color:#d9fff6}
+.guard .row{margin-top:.8rem}
+.guide{background:var(--sheet);border-top:1px solid var(--line);padding-block:clamp(2rem,5vw,3.6rem)}
+.guide.white{background:#fff}
+.guide h2{margin-bottom:.9rem}.guide p{max-width:72ch;margin-top:.7rem}.guide h3{margin-top:1.6rem}
+.guide ul{padding-left:1.2rem;max-width:72ch;margin-top:.7rem}.guide li+li{margin-top:.45rem}
+dl{display:grid;grid-template-columns:minmax(8rem,14rem) minmax(0,1fr);gap:.9rem 1.4rem;margin-top:1rem}dt{font-weight:720}dd{margin:0;max-width:72ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin-top:1.2rem}
+.cols .box{background:#fff}.cols h3{margin:0 0 .4rem}.cols p{margin:0 0 .6rem}
+footer{padding:2rem 0}footer p{color:#c1d9df;font-size:.94rem;margin-top:.8rem;max-width:75ch}footer nav{font-size:.96rem}
+.offscreen{position:fixed;left:-99rem;top:0}
+@media (max-width:46rem){.drops,.guard{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr);gap:.2rem}dd{margin-bottom:.8rem}.wide{display:none}.c1{width:5.9rem}tbody td,tbody th{padding-inline:.35rem}.find{max-width:none}header nav{gap:.4rem 1rem}}
+@media print{header,.hero,.guide,footer,.tools,.guard,#more{display:none}}
+.again{margin:1.25rem 0 0}
+.paste{display:block;width:100%;min-height:12rem;margin-top:1.2rem;padding:1rem 1.1rem;border:2px dashed #5d8c93;border-radius:.9rem;background:#0a222d;color:#c8f7ee;font:.9rem/1.5 var(--code);resize:vertical}
+.paste::placeholder{color:#8fb3ba;opacity:1}.paste:hover{border-color:var(--mint)}.paste:focus{border-style:solid;border-color:var(--mint);outline:.2rem solid var(--gold);outline-offset:.2rem}
+#headline{margin-bottom:.9rem}
+#found{list-style:none;padding:0;display:grid;gap:.7rem}#found>li{min-width:0}
+#found details{border:1px solid var(--line);border-radius:.9rem;background:#fff}#found details[open]{background:var(--sheet)}#found>li:first-child details{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+#found summary{padding:.9rem 1.15rem;cursor:pointer;border-radius:.9rem;overflow-wrap:anywhere}#found summary b{font-size:1.12rem}#found summary small{display:block;margin:.3rem 0 0 1.1rem;font-size:.95rem;color:var(--mute)}#found [open]>summary small{display:none}
+.step{display:inline-block;margin:0 .7rem .1rem 0;padding:.12rem .55rem;border-radius:.35rem;background:var(--teal);color:#fff;font-size:.84rem;font-weight:680;white-space:nowrap}.step.warn{background:#fbe3c8;color:#6b3700}
+.why{padding:0 1.15rem 1.15rem}.why>*{max-width:78ch}.why>*+*{margin-top:.75rem}.why ul,.why ol{padding-left:1.25rem}.why li+li{margin-top:.35rem}
+.why .facts{list-style:none;border-left:.28rem solid var(--teal);padding:.1rem 0 .1rem .9rem}
+.small{font-size:.93rem;color:var(--mute)}
+#notes{padding:0}#notes p+p{margin-top:.4rem}#unknown{margin-top:1rem}#unknown summary{cursor:pointer;font-weight:650}#unknown pre{margin-top:.6rem}
+#results>.wrap>.row{margin-top:1rem}
+.index{columns:3 18rem;column-gap:2rem;margin-top:1.2rem}.index div{break-inside:avoid;margin-bottom:1.3rem}.index h3{margin:0 0 .35rem;font-size:1rem}.index ul{list-style:none;padding:0;margin:0}.index li{margin:0;padding:.22rem 0;font:.84rem/1.4 var(--code)}
+.group{background:var(--sheet);border-top:1px solid var(--line);padding-block:clamp(2rem,5vw,3.6rem)}.group.white{background:#fff}
+.group h2+p{margin-top:.7rem}.group p,.group li{max-width:78ch}.msg{border-top:1px solid var(--line);margin-top:2rem;padding-top:1.6rem;scroll-margin-top:.5rem}.msg:target{border-top:.3rem solid var(--teal)}
+.msg h3{font:680 1.06rem/1.45 var(--code);letter-spacing:0;text-wrap:pretty}.msg h3+*,.msg .also+*{margin-top:.6rem}.msg>*+*{margin-top:.75rem}.msg ul,.msg ol{padding-left:1.25rem}.msg li+li{margin-top:.35rem}
+.here{text-decoration:none;padding:0 .3rem;opacity:.55}.here:hover,.here:focus{opacity:1}
+.also{font-size:.93rem;color:var(--mute)}
+:is(.group,.why) pre{max-width:min(100%,56rem)}
+.scroll{overflow-x:auto;max-width:56rem!important}.scroll table{table-layout:auto}.scroll thead th,.scroll thead th:last-child{text-align:left}.scroll td:first-child{min-width:12rem}
+@media print{.group{display:block}}</style></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="https://itainover-create.github.io/fw-mem-guard/" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">Map viewer</a><a href="https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html">Script checks</a><a href="https://itainover-create.github.io/fw-mem-guard/flash-ram-cost-calculator.html">Cost calculator</a><a href="https://itainover-create.github.io/fw-mem-guard/index.html#labs">Labs</a><a href="https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html">CI check</a></nav></div></header>
+<main id="main">
+<section class="hero"><div class="wrap">
+<h1>GNU ld errors in an Arm build</h1>
+<p class="lede">Start with the first specific message above <code>collect2</code>. A missing symbol, a missing library and a full memory region each need a different fix.</p>
+<p class="lede"><a href="#not-linked">Undefined reference</a> · <a href="#library-not-found">Cannot find a library</a> · <a href="#region-overflow">Region overflow</a> · <a href="#system-calls">Missing system calls</a></p>
+</div></section>
+<section class="guide white" id="messages"><div class="wrap"><h2>The messages on this page</h2><div class="index"><div><h3>Where to start</h3><ul><li><a href="#collect2">collect2: error: ld returned 1 exit status</a></li><li><a href="#no-warnings">-Wl,--no-warnings: no message, and the program is broken</a></li><li><a href="#compiler-error">main.c:12:3: error: …</a></li><li><a href="#cmake-test">The C compiler "arm-none-eabi-gcc" is not able to compile a simple test program</a></li></ul></div><div><h3>undefined reference to …</h3><ul><li><a href="#system-calls">`_exit', `_sbrk', `_write'</a></li><li><a href="#end-symbol">`end' or `_end'</a></li><li><a href="#init-array">`__libc_init_array' or `_init'</a></li><li><a href="#cpp-runtime">`operator new(unsigned int)', `__gxx_personality_v0', `vtable for __cxxabiv1::__class_type_info'</a></li><li><a href="#dso-handle">`__dso_handle'</a></li><li><a href="#vtable">`vtable for Driver'</a></li><li><a href="#cpp-name">`read_sensor(int)'</a></li><li><a href="#not-linked">`read_sensor'</a></li><li><a href="#math">`sinf', `sqrt', `pow'</a></li><li><a href="#libgcc">`__aeabi_uidiv', `__aeabi_dmul'</a></li><li><a href="#c-library">`memcpy', `memset', `printf'</a></li><li><a href="#library-version">`__locale_ctype_ptr', `__retarget_lock_acquire_recursive', `__sf'</a></li><li><a href="#wide-functions">`swprintf', `getwc', `putwc', `ungetwc'</a></li><li><a href="#no-main">`main'</a></li><li><a href="#vendor-startup">`SystemInit'</a></li><li><a href="#start">`_start'</a></li><li><a href="#script-symbols">`_sidata', `_estack', `__copy_table_start__'</a></li><li><a href="#exidx">`__exidx_start' or `__exidx_end'</a></li><li><a href="#unwind">`__aeabi_unwind_cpp_pr0'</a></li><li><a href="#stack-protector">`__stack_chk_fail' or `__stack_chk_guard'</a></li><li><a href="#atomic">`__atomic_fetch_add_4' or `__atomic_fetch_add_8'</a></li><li><a href="#freertos">`vApplicationStackOverflowHook'</a></li><li><a href="#stm32-hal">`HAL_UART_Init'</a></li><li><a href="#lto">plugin needed to handle lto object</a></li></ul></div><div><h3>multiple definition of …</h3><ul><li><a href="#variable-twice">multiple definition of `speed'; main.o: first defined here</a></li><li><a href="#function-twice">multiple definition of `SysTick_Handler'</a></li></ul></div><div><h3>The program does not fit</h3><ul><li><a href="#region-overflow">region `FLASH' overflowed by 3648 bytes</a></li><li><a href="#absurd-overflow">region `RAM' overflowed by 536869888 bytes</a></li><li><a href="#ram-with-stack">region RAM overflowed with stack</a></li><li><a href="#location-backwards">cannot move location counter backwards (from 20000dac to 20000c00)</a></li><li><a href="#not-within">address 0x10000040 of firmware.elf section `.ccm' is not within region `RAM'</a></li></ul></div><div><h3>Linker script</h3><ul><li><a href="#entry">cannot find entry symbol Reset_Handler; not setting start address</a></li><li><a href="#no-script">cannot open linker script file STM32F407XX_FLASH.ld: No such file or directory</a></li><li><a href="#script-twice">error: linker script file 'link.ld' appears multiple times</a></li><li><a href="#script-syntax">non constant or forward reference address expression for section .init_array</a></li><li><a href="#region-not-declared">warning: memory region `CCMRAM' not declared</a></li><li><a href="#no-memory-region">no memory region specified for loadable section `.config'</a></li><li><a href="#overlap">section .shared VMA [20000100,200001ff] overlaps section .data VMA [20000000,200003e7]</a></li><li><a href="#discarded">`.ARM.extab' referenced in section `.ARM.exidx' of main.o: defined in discarded section `.ARM.extab' of main.o</a></li><li><a href="#orphan">warning: orphan section `.config' from `main.o' being placed in section `.config'</a></li></ul></div><div><h3>Files and libraries that do not fit together</h3><ul><li><a href="#c-library-missing">cannot find crt0.o, cannot find -lc, cannot read spec file 'nosys.specs'</a></li><li><a href="#library-not-found">cannot find -lsensor</a></li><li><a href="#no-index">libsensor.a: error adding symbols: archive has no index; run ranlib to add one</a></li><li><a href="#wrong-format">file not recognized: file format not recognized</a></li><li><a href="#executable-as-input">cannot use executable file 'boot.elf' as input to a link</a></li><li><a href="#cannot-write">cannot open map file build/firmware.map: No such file or directory</a></li><li><a href="#unknown-option">unrecognized option '--major-image-version'</a></li><li><a href="#vfp">firmware.elf uses VFP register arguments, libfilter.a(filter.o) does not</a></li><li><a href="#profiles">filter.o: conflicting architecture profiles A/M</a></li><li><a href="#no-type">fast.o(fast): Unknown destination type (ARM/Thumb) in main.o</a></li><li><a href="#truncated">relocation truncated to fit: R_ARM_PREL31 against `.qspi'</a></li><li><a href="#section-type-conflict">'table' causes a section type conflict with 'buffer' in section '.ext_ram'</a></li></ul></div><div><h3>Warnings that do not stop the build</h3><ul><li><a href="#rwx">warning: firmware.elf has a LOAD segment with RWX permissions</a></li><li><a href="#exec-stack">warning: main.o: missing .note.GNU-stack section implies executable stack</a></li><li><a href="#size-changed">warning: size of symbol `settings' changed from 16 in old.o to 24 in new.o</a></li><li><a href="#stubs">warning: _close is not implemented and will always fail</a></li><li><a href="#float-format">The float formatting support is not enabled, check your MCU Settings …</a></li><li><a href="#wchar">warning: text.o uses 2-byte wchar_t yet the output is to use 4-byte wchar_t</a></li><li><a href="#enums">warning: mode.o uses 32-bit enums yet the output is to use variable-size enums</a></li></ul></div></div></div></section>
+<section class="group" id="begin"><div class="wrap"><h2>Where to start</h2>
+
+<section class="msg" id="collect2" data-short="This line does not say what went wrong">
+<h3>collect2: error: ld returned 1 exit status <a class="here" href="#collect2" aria-label="Link to this message">#</a></h3>
+<p>It only says that the link stopped. The reason is above it, sometimes many lines above. Look for the first line with <code>undefined reference</code>, <code>overflowed</code>, <code>cannot find</code> or <code>multiple definition</code>.</p>
+<p>If there is no reason above it, look for <code>--no-warnings</code> or <code>-Wl,-w</code> in the link command. <a href="#no-warnings">This option hides errors too.</a></p>
+</section>
+
+<section class="msg" id="no-warnings" data-short="An option hides the errors of the linker">
+<h3>-Wl,--no-warnings: no message, and the program is broken <a class="here" href="#no-warnings" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>-Wl,-w</code>. A sign of it: <code>collect2: error: ld returned 1 exit status</code> with no reason above it</p>
+<p>Take this option out of the link command and link again. It hides errors as well, and for most of them ld then reports success. A function is missing, or the code does not fit into Flash, and the build passes. The <a href="https://sourceware.org/binutils/docs/ld/Options.html">manual of ld</a> describes it as an option for a program that is known not to work.</p>
+<p>We made the mistakes from this page once more with the option. With Arm GNU 14.2, 54 of 62 errors passed without a message, with Arm GNU 15.3 it was 43 of 63. The warning about <a href="#rwx">RWX permissions</a> was still printed.</p>
+<p>To silence one warning, use the option for this warning: <code>-Wl,--no-warn-rwx-segments</code>, <code>-Wl,--no-warn-execstack</code>, <code>-Wl,--no-wchar-size-warning</code> or <code>-Wl,--no-enum-size-warning</code>. There is none for <a href="#stubs">“is not implemented and will always fail”</a>.</p>
+<p>The <a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">map viewer</a> shows an overflow that this option hid, and <a href="https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html">FW Mem Guard</a> stops such a build in CI. Both read the addresses and not the messages of ld.</p>
+</section>
+
+<section class="msg" id="compiler-error" data-short="The compiler stopped before the linker">
+<h3>main.c:12:3: error: … <a class="here" href="#compiler-error" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>arm-none-eabi-gcc: error: …</code></p>
+<p>A message with a file, a line and a column comes from the compiler or the assembler, and one that starts with <code>arm-none-eabi-gcc: error</code> is about an option or a missing file. Fix these first. The linker did not get an object file for this source, so later messages can be a result of it.</p>
+</section>
+
+<section class="msg" id="cmake-test" data-short="CMake tests the compiler with a program for your PC">
+<h3>The C compiler "arm-none-eabi-gcc" is not able to compile a simple test program <a class="here" href="#cmake-test" aria-label="Link to this message">#</a></h3>
+<p class="also">Also printed: <code>undefined reference to `_exit'</code>, on Windows <code>unrecognized option '--major-image-version'</code></p>
+<p>The compiler is fine. Before CMake reads your project, it links a small program for a computer with an operating system, and your microcontroller has none. Put these lines into a file, for example <code>arm-none-eabi.cmake</code>. The last one tells CMake that compiling is test enough:</p>
+<pre tabindex="0"><code>set(CMAKE_SYSTEM_NAME Generic)
+set(CMAKE_SYSTEM_PROCESSOR arm)
+set(CMAKE_C_COMPILER arm-none-eabi-gcc)
+set(CMAKE_CXX_COMPILER arm-none-eabi-g++)
+set(CMAKE_ASM_COMPILER arm-none-eabi-gcc)
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)</code></pre>
+<pre tabindex="0"><code>cmake --fresh -B build -DCMAKE_TOOLCHAIN_FILE=arm-none-eabi.cmake</code></pre>
+<p><strong>The file has no effect in an old build folder.</strong> CMake keeps its first answer there, and the same error comes back. <code>--fresh</code> deletes that answer. Before CMake 3.24, delete the build folder.</p>
+</section>
+</div></section>
+
+<section class="group white" id="undefined"><div class="wrap"><h2>undefined reference to …</h2>
+<p>The compiler accepted the call, and then no file in the link had the function. The name tells you where it should have come from.</p>
+
+<section class="msg" id="system-calls" data-short="The system calls of the C library are missing">
+<h3>undefined reference to `_exit', `_sbrk', `_write' <a class="here" href="#system-calls" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>_close</code>, <code>_fstat</code>, <code>_isatty</code>, <code>_kill</code>, <code>_getpid</code>, <code>_lseek</code>, <code>_read</code>, <code>_open</code>, <code>_gettimeofday</code></p>
+<p>The C library of the Arm toolchain expects an operating system for output, heap memory and exit. On a microcontroller you supply those functions. The quick way is to link versions that do nothing:</p>
+<pre tabindex="0"><code>arm-none-eabi-gcc … --specs=nosys.specs -o firmware.elf</code></pre>
+<p>To see the text of <code>printf</code>, add your own <code>_write</code> that sends it to a UART. <a href="https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html">Which C function needs which system call, with a syscalls.c that links without warnings</a></p>
+</section>
+
+<section class="msg" id="end-symbol" data-short="The linker script does not say where the heap starts">
+<h3>undefined reference to `end' or `_end' <a class="here" href="#end-symbol" aria-label="Link to this message">#</a></h3>
+<p><code>_sbrk</code> gives out heap memory, starting at a symbol that the linker script has to define after <code>.bss</code>. The <code>_sbrk</code> of libnosys looks for <code>end</code>. The one in <code>sysmem.c</code> from STM32CubeIDE looks for <code>_end</code>. Define both:</p>
+<pre tabindex="0"><code>._user_heap_stack :
+{
+  . = ALIGN(8);
+  PROVIDE(end = .);
+  PROVIDE(_end = .);
+  …
+} >RAM</code></pre>
+</section>
+
+<section class="msg" id="init-array" data-short="The startup code of the C library is not linked">
+<h3>undefined reference to `__libc_init_array' or `_init' <a class="here" href="#init-array" aria-label="Link to this message">#</a></h3>
+<p>The startup file calls <code>__libc_init_array</code> to run C++ constructors. It is part of the C library, so it is missing when the link uses <code>-nostdlib</code> or <code>-nodefaultlibs</code>, or calls <code>ld</code> directly. Remove the option and link with <code>arm-none-eabi-gcc</code>.</p>
+<p><code>_init</code> comes from <code>crti.o</code>, which <code>-nostartfiles</code> leaves out. Remove that option, or add two empty functions:</p>
+<pre tabindex="0"><code>void _init(void) { }
+void _fini(void) { }</code></pre>
+</section>
+
+<section class="msg" id="cpp-runtime" data-short="C++ code was linked as C">
+<h3>undefined reference to `operator new(unsigned int)', `__gxx_personality_v0', `vtable for __cxxabiv1::__class_type_info' <a class="here" href="#cpp-runtime" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>operator delete</code>, <code>__cxa_…</code>, <code>typeinfo for int</code>, <code>std::…</code></p>
+<p>These belong to the C++ library, and <code>gcc</code> does not link it. Use <code>arm-none-eabi-g++</code> for the link step, with the same options as before. In STM32CubeIDE, right-click the project and choose Convert to C++.</p>
+<p>If g++ already does the link, check that no option such as <code>-nostdlib</code> removes the library again.</p>
+</section>
+
+<section class="msg" id="dso-handle" data-short="A C++ object wants to run its destructor at exit">
+<h3>undefined reference to `__dso_handle' <a class="here" href="#dso-handle" aria-label="Link to this message">#</a></h3>
+<p class="also">Also printed: hidden symbol `__dso_handle' isn't defined, final link failed: bad value</p>
+<p>A global or static object has a destructor, and the compiler registers it to run when the program ends. The symbol comes from <code>crtbegin.o</code>, which <code>-nostartfiles</code> leaves out. Firmware does not end, so one of these is enough:</p>
+<pre tabindex="0"><code>void *__dso_handle;            // in any source file
+-fno-use-cxa-atexit            // or this option for all C++ files</code></pre>
+</section>
+
+<section class="msg" id="vtable" data-short="A virtual function has no body">
+<h3>undefined reference to `vtable for Driver' <a class="here" href="#vtable" aria-label="Link to this message">#</a></h3>
+<p>The compiler writes the vtable of a class next to its first virtual function that is neither inline nor pure. That function has no body in this link. Either it was declared and never written, or its <code>.cpp</code> file is not in the build. Destructors count too: <code>virtual ~Driver();</code> needs a body.</p>
+</section>
+
+<section class="msg" id="cpp-name" data-short="C++ code calls a C function, or a .cpp file is missing">
+<h3>undefined reference to `read_sensor(int)' <a class="here" href="#cpp-name" aria-label="Link to this message">#</a></h3>
+<p>The parentheses in the name show that C++ code asked for a C++ function. If <code>read_sensor</code> is written in a <code>.c</code> file, its real name has no parameters. Tell the compiler in the header:</p>
+<pre tabindex="0"><code>#ifdef __cplusplus
+extern "C" {
+#endif
+int read_sensor(int channel);
+#ifdef __cplusplus
+}
+#endif</code></pre>
+<p>If it is written in a <code>.cpp</code> file, that file is not in the build, or the parameters in the header differ from those in the file.</p>
+<p>A name with <code>&lt;…&gt;</code>, such as <code>List&lt;char, 8&gt;::add(char)</code>, belongs to a template. Its body has to be in the header. In a <code>.cpp</code> file, the compiler does not know for which types it is needed.</p>
+</section>
+
+<section class="msg" id="not-linked" data-short="A function of the project is not in the link">
+<h3>undefined reference to `read_sensor' <a class="here" href="#not-linked" aria-label="Link to this message">#</a></h3>
+<p>Check in this order:</p>
+<ol>
+<li>The source file is in the build. Look for its <code>.o</code> in the link command.</li>
+<li>No <code>#ifdef</code> or configuration option removes the function.</li>
+<li>Libraries come after the files that use them: <code>main.o -lsensor</code>, not <code>-lsensor main.o</code>. ld reads the command from left to right.</li>
+<li>In C, <code>inline</code> in a header does not create a function. At <code>-O0</code> the compiler then calls one that does not exist. Write <code>static inline</code>.</li>
+<li>C code calls a function from a <code>.cpp</code> file. Declare it <code>extern "C"</code> there.</li>
+<li>A name such as <code>r3</code> or <code>SP</code> is a register. The inline assembler in that file uses it where a variable is expected.</li>
+</ol>
+</section>
+
+<section class="msg" id="math" data-short="The math library is not in the link">
+<h3>undefined reference to `sinf', `sqrt', `pow' <a class="here" href="#math" aria-label="Link to this message">#</a></h3>
+<p>The math functions are in a library of their own. Add <code>-lm</code> at the end of the link command, after the object files and after every library that uses them.</p>
+</section>
+
+<section class="msg" id="libgcc" data-short="The helper library of the compiler is not in the link">
+<h3>undefined reference to `__aeabi_uidiv', `__aeabi_dmul' <a class="here" href="#libgcc" aria-label="Link to this message">#</a></h3>
+<p>The processor has no instruction for this operation, so the compiler calls a function: a division on Cortex-M0, anything with <code>double</code> on a Cortex-M4, a 64-bit division everywhere. The functions are in libgcc. Link with <code>arm-none-eabi-gcc</code> instead of <code>ld</code>. If the project needs <code>-nostdlib</code>, add <code>-lgcc</code> at the end.</p>
+</section>
+
+<section class="msg" id="c-library" data-short="The C library is not in the link">
+<h3>undefined reference to `memcpy', `memset', `printf' <a class="here" href="#c-library" aria-label="Link to this message">#</a></h3>
+<p>The link uses <code>-nostdlib</code> or <code>-nodefaultlibs</code>, or it calls <code>ld</code> directly. GCC writes calls to <code>memcpy</code> and <code>memset</code> by itself, for example to copy a struct, so you can see this without calling them. Link with <code>arm-none-eabi-gcc</code> and without these options, or add <code>-lc -lgcc</code> at the end.</p>
+</section>
+
+<section class="msg" id="library-version" data-short="A library was compiled for another version of the C library">
+<h3>undefined reference to `__locale_ctype_ptr', `__retarget_lock_acquire_recursive', `__sf' <a class="here" href="#library-version" aria-label="Link to this message">#</a></h3>
+<p>These names are internal parts of newlib, the C library. Its header files put them into every library that is compiled with them, and they change from version to version:</p>
+<ul><li><code>__locale_ctype_ptr</code> comes from <code>isdigit()</code> and similar functions in newlib 2.5 to 3.2. None of the thirteen toolchains in our lab, GCC 8.3 to 16.2, has it.</li><li><code>__sf</code> comes from <code>_REENT_INIT_PTR</code>, which an RTOS uses for its tasks. The toolchains of Arm, ST and xPack have it since GCC 12.3.</li><li><code>__retarget_lock_…</code> exists in the toolchains of Arm, ST and xPack, but not in the packages of Debian and Ubuntu.</li></ul>
+<p>Compile the library with the toolchain that links it. If you have only the <code>.a</code> file, use the toolchain that it was made for.</p>
+</section>
+
+<section class="msg" id="wide-functions" data-short="std::cout or std::format with the small C library">
+<h3>undefined reference to `swprintf', `getwc', `putwc', `ungetwc' <a class="here" href="#wide-functions" aria-label="Link to this message">#</a></h3>
+<p>The program uses <code>std::cout</code>, <code>std::stringstream</code>, <code>std::format</code> or something else from the C++ library that depends on a locale, and it links with <code>nano.specs</code>. This code refers to wide-character functions, even if you never use <code>wchar_t</code>. Since GCC 13.3, the small C library does not have them. That is why a project can link for years and stop after an update of the toolchain.</p>
+<ul><li>Print with <code>printf</code>, and turn numbers into text with <code>snprintf</code> or <code>std::to_string()</code>. This also saves more than 100 KB of Flash.</li><li>Or link without <code>nano.specs</code>. In STM32CubeIDE, choose Standard C, standard C++ as the runtime library.</li></ul>
+</section>
+
+<section class="msg" id="no-main" data-short="No file has main()">
+<h3>undefined reference to `main' <a class="here" href="#no-main" aria-label="Link to this message">#</a></h3>
+<p>The startup code calls <code>main</code>, and no file in the link defines it. Usually <code>main.c</code> is not in the build, or was excluded from this build configuration.</p>
+</section>
+
+<section class="msg" id="vendor-startup" data-short="The system file of the device is missing">
+<h3>undefined reference to `SystemInit' <a class="here" href="#vendor-startup" aria-label="Link to this message">#</a></h3>
+<p>The startup file calls <code>SystemInit</code> before <code>main</code>. The function is in the <code>system_&lt;device&gt;.c</code> file of the vendor, for STM32F4 <code>system_stm32f4xx.c</code>. Add that file to the build.</p>
+</section>
+
+<section class="msg" id="start" data-short="The startup file expects the C library to start main">
+<h3>undefined reference to `_start' <a class="here" href="#start" aria-label="Link to this message">#</a></h3>
+<p>The startup files of Arm’s CMSIS end with a jump to <code>_start</code>, the C library’s own startup code in <code>crt0.o</code>. The option <code>-nostartfiles</code> leaves it out. Remove the option, or change the startup file to call <code>main</code>.</p>
+</section>
+
+<section class="msg" id="script-symbols" data-short="Startup file and linker script do not match">
+<h3>undefined reference to `_sidata', `_estack', `__copy_table_start__' <a class="here" href="#script-symbols" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>_sdata</code>, <code>_ebss</code>, <code>__bss_start__</code>, <code>__StackTop</code>, <code>_Min_Heap_Size</code> and similar names</p>
+<p>The startup file takes these addresses from the linker script, and this script uses other names. Use the startup file and the script of the same source: both from ST, or both from CMSIS. If you have to mix them, define what is missing, for example:</p>
+<pre tabindex="0"><code>_estack = ORIGIN(RAM) + LENGTH(RAM);
+_sidata = LOADADDR(.data);</code></pre>
+</section>
+
+<section class="msg" id="exidx" data-short="The linker script has no symbols around .ARM.exidx">
+<h3>undefined reference to `__exidx_start' or `__exidx_end' <a class="here" href="#exidx" aria-label="Link to this message">#</a></h3>
+<p>The code that handles C++ exceptions searches a table between these two symbols. Add them to the script:</p>
+<pre tabindex="0"><code>.ARM.extab : { *(.ARM.extab* .gnu.linkonce.armextab.*) } >FLASH
+.ARM.exidx : { __exidx_start = .; *(.ARM.exidx*) __exidx_end = .; } >FLASH</code></pre>
+</section>
+
+<section class="msg" id="unwind" data-short="Exception tables are linked without the library that reads them">
+<h3>undefined reference to `__aeabi_unwind_cpp_pr0' <a class="here" href="#unwind" aria-label="Link to this message">#</a></h3>
+<p>C++ files carry tables for exceptions, and the link leaves out the library that uses them. Add <code>-lgcc -lc</code> at the end, or compile without the tables if the project does not use exceptions:</p>
+<pre tabindex="0"><code>-fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables</code></pre>
+</section>
+
+<section class="msg" id="stack-protector" data-short="Stack protection without its two symbols">
+<h3>undefined reference to `__stack_chk_fail' or `__stack_chk_guard' <a class="here" href="#stack-protector" aria-label="Link to this message">#</a></h3>
+<p>The code was compiled with <code>-fstack-protector</code>. The C library has both symbols, so this appears with <code>-nostdlib</code>. Add <code>-lc</code>, or define them and decide yourself what happens when the stack is damaged:</p>
+<pre tabindex="0"><code>#include &lt;stdint.h>
+uintptr_t __stack_chk_guard = 0x5a3c71e9;   // better: a random value, set at startup
+void __stack_chk_fail(void) { for (;;) { } }</code></pre>
+</section>
+
+<section class="msg" id="atomic" data-short="The processor cannot do this atomic operation">
+<h3>undefined reference to `__atomic_fetch_add_4' or `__atomic_fetch_add_8' <a class="here" href="#atomic" aria-label="Link to this message">#</a></h3>
+<p>Cortex-M0, M0+ and M1 have no instructions for atomic changes, and no Cortex-M has them for 64-bit values. The compiler then calls a function, and the Arm toolchain comes without the library that has it (libatomic). Use a smaller type or a critical section, or write the function. On one core it is enough to switch interrupts off:</p>
+<pre tabindex="0"><code>unsigned __atomic_fetch_add_4(volatile void *at, unsigned add, int order) {
+  unsigned mask, old;
+  (void)order;
+  __asm volatile ("mrs %0, primask\n cpsid i" : "=r" (mask) : : "memory");
+  old = *(volatile unsigned *)at;
+  *(volatile unsigned *)at = old + add;
+  __asm volatile ("msr primask, %0" : : "r" (mask) : "memory");
+  return old;
+}</code></pre>
+</section>
+
+<section class="msg" id="freertos" data-short="FreeRTOS expects a function from you">
+<h3>undefined reference to `vApplicationStackOverflowHook' <a class="here" href="#freertos" aria-label="Link to this message">#</a></h3>
+<p>FreeRTOSConfig.h switched on a feature that calls a function of your project. Write the function, or set the option to 0.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="FreeRTOS functions and their options"><table><thead><tr><th scope="col">Missing function</th><th scope="col">Option</th></tr></thead><tbody>
+<tr><td><code>vApplicationStackOverflowHook</code></td><td><code>configCHECK_FOR_STACK_OVERFLOW</code></td></tr>
+<tr><td><code>vApplicationMallocFailedHook</code></td><td><code>configUSE_MALLOC_FAILED_HOOK</code></td></tr>
+<tr><td><code>vApplicationIdleHook</code></td><td><code>configUSE_IDLE_HOOK</code></td></tr>
+<tr><td><code>vApplicationTickHook</code></td><td><code>configUSE_TICK_HOOK</code></td></tr>
+<tr><td><code>vApplicationGetIdleTaskMemory</code>, <code>vApplicationGetTimerTaskMemory</code></td><td><code>configSUPPORT_STATIC_ALLOCATION</code>. Newer kernels bring both functions if <code>configKERNEL_PROVIDED_STATIC_MEMORY</code> is 1.</td></tr>
+</tbody></table></div>
+<pre tabindex="0"><code>void vApplicationStackOverflowHook(TaskHandle_t task, char *name) {
+  (void)task; (void)name;
+  taskDISABLE_INTERRUPTS();
+  for (;;) { }
+}</code></pre>
+</section>
+
+<section class="msg" id="stm32-hal" data-short="A module of the STM32 HAL is not compiled">
+<h3>undefined reference to `HAL_UART_Init' <a class="here" href="#stm32-hal" aria-label="Link to this message">#</a></h3>
+<p>The name shows the module. Two things have to be true for it:</p>
+<ol><li>Its source file is in the build, here <code>stm32f4xx_hal_uart.c</code>.</li><li><code>stm32f4xx_hal_conf.h</code> has the line <code>#define HAL_UART_MODULE_ENABLED</code> without comment signs. Without it the source file compiles to nothing.</li></ol>
+</section>
+
+<section class="msg" id="lto" data-short="A library was packed without the LTO plugin">
+<h3>plugin needed to handle lto object <a class="here" href="#lto" aria-label="Link to this message">#</a></h3>
+<p>The library contains objects for link-time optimization (<code>-flto</code>) and was made with the plain <code>ar</code>. Newer versions say only <code>undefined reference</code>. Pack it with the tools that know LTO:</p>
+<pre tabindex="0"><code>arm-none-eabi-gcc-ar rcs libsensor.a sensor.o</code></pre>
+<p>In CMake, set <code>CMAKE_AR</code> to <code>arm-none-eabi-gcc-ar</code> and <code>CMAKE_RANLIB</code> to <code>arm-none-eabi-gcc-ranlib</code>. The <code>ar</code> of xPack knows LTO without that.</p>
+</section>
+</div></section>
+
+<section class="group" id="twice"><div class="wrap"><h2>multiple definition of …</h2>
+
+<section class="msg" id="variable-twice" data-short="A variable is defined in a header">
+<h3>multiple definition of `speed'; main.o: first defined here <a class="here" href="#variable-twice" aria-label="Link to this message">#</a></h3>
+<p>A header contains <code>int speed;</code>, and every file that includes it gets its own variable. GCC 9 and earlier merged them without a word. Since GCC 10 this is an error.</p>
+<pre tabindex="0"><code>extern int speed;     // in the header
+int speed;            // in exactly one .c file</code></pre>
+<p>For code that you cannot change, the compiler option <code>-fcommon</code> brings the old behaviour back.</p>
+</section>
+
+<section class="msg" id="function-twice" data-short="Two files define the same function">
+<h3>multiple definition of `SysTick_Handler' <a class="here" href="#function-twice" aria-label="Link to this message">#</a></h3>
+<p>Keep one of the two. Typical pairs:</p>
+<ul><li>An interrupt handler in <code>stm32f4xx_it.c</code> and another in a driver or in the port of an RTOS.</li><li><code>_write</code> or <code>_sbrk</code> in two different <code>syscalls.c</code> files.</li><li>A function body in a header without <code>static inline</code>.</li><li>The same file twice in the build. Then both object files have the same name.</li></ul>
+</section>
+</div></section>
+
+<section class="group white" id="size"><div class="wrap"><h2>The program does not fit</h2>
+
+<section class="msg" id="region-overflow" data-short="The program is larger than the memory">
+<h3>region `FLASH' overflowed by 3648 bytes <a class="here" href="#region-overflow" aria-label="Link to this message">#</a></h3>
+<p class="also">Also printed: section `.rodata' will not fit in region `FLASH'</p>
+<p>If messages such as <code>overlaps section</code> or <code>relocation truncated</code> follow, fix the size first. Behind a region that is too small the addresses are wrong as well.</p>
+<p>The number is what you have to save. The “will not fit” lines name only the sections that reached the end. The code that grew can be in any section before them.</p>
+<p>The failed link still wrote a complete map file. <a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">Open it in the map viewer</a> to see what fills the region and what pulled it in.</p>
+<ul><li><a href="https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html">region FLASH overflowed: from the message to the code that grew</a></li><li><a href="https://itainover-create.github.io/fw-mem-guard/region-ram-overflowed.html">region RAM overflowed: .bss, heap and stack, and what costs RAM</a></li></ul>
+</section>
+
+<section class="msg" id="absurd-overflow" data-short="The script uses an address as a size">
+<h3>region `RAM' overflowed by 536869888 bytes <a class="here" href="#absurd-overflow" aria-label="Link to this message">#</a></h3>
+<p>Half a gigabyte means that the linker script gave an address where ld expects a size. Inside the braces of a section, <code>.</code> counts from the start of that section:</p>
+<pre tabindex="0"><code>._stack (NOLOAD) : { . = _estack - 0x400; } >RAM            /* wrong: 536 MB */
+._stack (NOLOAD) : { . = . + 0x400; } >RAM                  /* 1 KB */
+._stack (NOLOAD) : { . = ABSOLUTE(_estack) - 0x400; } >RAM  /* up to this address */</code></pre>
+</section>
+
+<section class="msg" id="ram-with-stack" data-short="Data, heap and stack are larger than RAM">
+<h3>region RAM overflowed with stack <a class="here" href="#ram-with-stack" aria-label="Link to this message">#</a></h3>
+<p>This text is a check in the linker script, not a message of ld. Arm’s CMSIS script and many scripts based on it have it. It gives no number, but the map file of the failed link does: search it for two symbols and subtract. What is missing is <code>__HeapLimit</code> minus <code>__StackLimit</code>.</p>
+<p><a href="https://itainover-create.github.io/fw-mem-guard/region-ram-overflowed.html">What costs RAM, and how to get it back</a></p>
+</section>
+
+<section class="msg" id="location-backwards" data-short="The heap ran into the stack">
+<h3>cannot move location counter backwards (from 20000dac to 20000c00) <a class="here" href="#location-backwards" aria-label="Link to this message">#</a></h3>
+<p>The linker script asks for an address that is already in use. In most firmware scripts this line places the heap below the stack, so the message means that RAM is full. The first address minus the second is what is missing, here 428 bytes.</p>
+<p><a href="https://itainover-create.github.io/fw-mem-guard/region-ram-overflowed.html">What costs RAM, and how to get it back</a></p>
+</section>
+
+<section class="msg" id="not-within" data-short="A section ends outside its region">
+<h3>address 0x10000040 of firmware.elf section `.ccm' is not within region `RAM' <a class="here" href="#not-within" aria-label="Link to this message">#</a></h3>
+<p>The script gives this section a fixed address. If the address is right, the section has become too large: scripts for AVR and for the ESP32 low-power core print this message instead of “overflowed”. If the address is wrong, give the memory its own region:</p>
+<pre tabindex="0"><code>CCMRAM (xrw) : ORIGIN = 0x10000000, LENGTH = 64K
+…
+.ccm (NOLOAD) : { *(.ccm*) } >CCMRAM</code></pre>
+</section>
+</div></section>
+
+<section class="group" id="script"><div class="wrap"><h2>Linker script</h2>
+
+<section class="msg" id="entry" data-short="The startup file is not in the link">
+<h3>cannot find entry symbol Reset_Handler; not setting start address <a class="here" href="#entry" aria-label="Link to this message">#</a></h3>
+<p>Only a warning, but the program is not usable. With <code>--gc-sections</code> nothing is kept, and the memory table shows 0 bytes of Flash. The startup file is not in the link, or its function has another name than <code>ENTRY(…)</code> in the script.</p>
+<p>In CMake, a <code>.s</code> file is skipped without a message if the project does not use assembler:</p>
+<pre tabindex="0"><code>project(firmware C CXX ASM)</code></pre>
+<p>If the message ends with <code>defaulting to 00008000</code> and names <code>_start</code>, the link had no script at all. Add <code>-T your_script.ld</code>.</p>
+</section>
+
+<section class="msg" id="no-script" data-short="The linker script was not found">
+<h3>cannot open linker script file STM32F407XX_FLASH.ld: No such file or directory <a class="here" href="#no-script" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>read in flex scanner failed</code> and <code>link.ld contains output sections; did you forget -T?</code></p>
+<p>The path after <code>-T</code> starts in the folder where the linker runs. That is usually the build folder, not the project folder. Use a full path, in CMake for example <code>-T ${CMAKE_SOURCE_DIR}/STM32F407XX_FLASH.ld</code>. On Linux, upper and lower case have to match.</p>
+<p><code>read in flex scanner failed</code> means that the name after <code>-T</code> is empty or is a folder. Usually a variable of the build file has no value.</p>
+<p>The question <code>did you forget -T?</code> means that the script is in the command without <code>-T</code>. ld then adds it to its own default script instead of using only yours.</p>
+</section>
+
+<section class="msg" id="script-twice" data-short="The same linker script is in the command twice">
+<h3>error: linker script file 'link.ld' appears multiple times <a class="here" href="#script-twice" aria-label="Link to this message">#</a></h3>
+<p>The link command has <code>-T link.ld</code> two times, for example once from the field for the script and once from the field for other options. Remove one of them.</p>
+<p>If the message names two files, such as <code>'sub.ld (main.ld)'</code>, and your script uses <code>INCLUDE</code>, look at <code>arm-none-eabi-ld --version</code>. In MinGW builds of ld 2.47 for Windows, <a href="https://github.com/msys2/MINGW-packages/issues/33519">a bug</a> takes different files for the same one. Your script is right. Use an older or a newer version.</p>
+</section>
+
+<section class="msg" id="script-syntax" data-short="The linker does not understand the script">
+<h3>non constant or forward reference address expression for section .init_array <a class="here" href="#script-syntax" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>link.ld:15: syntax error</code></p>
+<p>The script is newer than the linker. <code>(READONLY)</code> after a section name needs the linker of GCC 11 or later. Update the toolchain, or delete the word with its parentheses. It changes no byte of the firmware.</p>
+<p>For a plain <code>syntax error</code>, look at the named line and the one before it: a missing semicolon or brace.</p>
+</section>
+
+<section class="msg" id="region-not-declared" data-short="A section is sent to a region that does not exist">
+<h3>warning: memory region `CCMRAM' not declared <a class="here" href="#region-not-declared" aria-label="Link to this message">#</a></h3>
+<p>Only a warning, but the section ends up at address 0. Add the region to <code>MEMORY</code> in the linker script, or correct its name:</p>
+<pre tabindex="0"><code>CCMRAM (xrw) : ORIGIN = 0x10000000, LENGTH = 64K</code></pre>
+</section>
+
+<section class="msg" id="no-memory-region" data-short="A section has no region">
+<h3>no memory region specified for loadable section `.config' <a class="here" href="#no-memory-region" aria-label="Link to this message">#</a></h3>
+<p>The script does not say where this section goes. Add a line for it:</p>
+<pre tabindex="0"><code>.config : { KEEP(*(.config)) } >FLASH</code></pre>
+<p><strong>Newer linkers do not stop here.</strong> ld 2.34, which Ubuntu 20.04 has with GCC 9, prints this error. The versions from 2.35 to 2.47 linked the same program without a message and put the section at address 0. After a toolchain update, check the addresses with <code>arm-none-eabi-objdump -h firmware.elf</code>.</p>
+</section>
+
+<section class="msg" id="overlap" data-short="Two sections use the same addresses">
+<h3>section .shared VMA [20000100,200001ff] overlaps section .data VMA [20000000,200003e7] <a class="here" href="#overlap" aria-label="Link to this message">#</a></h3>
+<p>VMA is the address at run time. LMA is the address where the content is stored in Flash.</p>
+<ul><li><strong>VMA:</strong> two regions in <code>MEMORY</code> share addresses, or a section has a fixed address inside another region.</li><li><strong>LMA:</strong> a section that the script does not mention was placed right after the code, where <code>AT (_etext)</code> also stores <code>.data</code>. C++ exceptions do this with <code>.ARM.extab</code> and <code>.ARM.exidx</code>. Add both sections to the script and write <code>>RAM AT> FLASH</code> instead of a fixed <code>AT (address)</code>.</li></ul>
+<p>ld does not report every overlap. If two sections start at exactly the same address, it takes them for overlays and links without a message.</p>
+</section>
+
+<section class="msg" id="discarded" data-short="The script throws away something that is needed">
+<h3>`.ARM.extab' referenced in section `.ARM.exidx' of main.o: defined in discarded section `.ARM.extab' of main.o <a class="here" href="#discarded" aria-label="Link to this message">#</a></h3>
+<p>The script has a <code>/DISCARD/</code> block that removes a section to which another one points. Take the section out of that block and keep it. For C++ exceptions:</p>
+<pre tabindex="0"><code>.ARM.extab : { *(.ARM.extab* .gnu.linkonce.armextab.*) } >FLASH</code></pre>
+</section>
+
+<section class="msg" id="orphan" data-short="The script does not mention a section">
+<h3>warning: orphan section `.config' from `main.o' being placed in section `.config' <a class="here" href="#orphan" aria-label="Link to this message">#</a></h3>
+<p>You see this with <code>--orphan-handling=warn</code>. No line of the script takes this section, so ld chose a place for it. Add a line that says where it goes. Sections that ld makes itself, such as <code>.glue_7</code>, <code>.vfp11_veneer</code> and <code>.iplt</code>, are usually empty and can be ignored.</p>
+</section>
+</div></section>
+
+<section class="group white" id="files"><div class="wrap"><h2>Files and libraries that do not fit together</h2>
+
+<section class="msg" id="c-library-missing" data-short="The compiler is installed without its C library">
+<h3>cannot find crt0.o, cannot find -lc, cannot read spec file 'nosys.specs' <a class="here" href="#c-library-missing" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>cannot find -lstdc++_nano</code></p>
+<p>On Debian and Ubuntu the C library of the Arm compiler is a separate package, and the C++ library another one. Docker images and CI machines often lack them, because <code>--no-install-recommends</code> leaves them out:</p>
+<pre tabindex="0"><code>sudo apt install libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib</code></pre>
+<p>If the files are installed, the link probably calls <code>arm-none-eabi-ld</code> directly. Call <code>arm-none-eabi-gcc</code> instead. It knows the folder of the library for your processor.</p>
+</section>
+
+<section class="msg" id="library-not-found" data-short="A library or object file was not found">
+<h3>cannot find -lsensor <a class="here" href="#library-not-found" aria-label="Link to this message">#</a></h3>
+<p><code>-lsensor</code> looks for a file with the name <code>libsensor.a</code> in the folders given with <code>-L</code>. Add the folder with <code>-L</code>. For a library with another file name, write <code>-l:sensor.a</code>. In STM32CubeIDE, enter the name without <code>lib</code> and without <code>.a</code>: <code>-llibsensor.a</code> and <code>-lC:/libs/sensor</code> find nothing.</p>
+<p>If the message shows only half of a path, the path contains a space. Put it in quotes, or move the project to a folder without spaces.</p>
+</section>
+
+<section class="msg" id="no-index" data-short="A library has no table of its functions">
+<h3>libsensor.a: error adding symbols: archive has no index; run ranlib to add one <a class="here" href="#no-index" aria-label="Link to this message">#</a></h3>
+<p>The library was packed without the table that tells the linker which file has which function. Add it:</p>
+<pre tabindex="0"><code>arm-none-eabi-ranlib libsensor.a</code></pre>
+<p>In your own build, pack with <code>arm-none-eabi-ar rcs</code>. The <code>s</code> writes the table. ld 2.47 links without it.</p>
+</section>
+
+<section class="msg" id="wrong-format" data-short="A file is not an Arm object or library">
+<h3>file not recognized: file format not recognized <a class="here" href="#wrong-format" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>file format not recognized; treating as linker script</code> with a <code>syntax error</code>, and <code>Relocations in generic ELF (EM: 40)</code></p>
+<ul><li><strong>An object file:</strong> the compiler of your PC made it. Delete the build folder and check that every step uses <code>arm-none-eabi-gcc</code>.</li><li><strong>EM: 40</strong> is the number for Arm. Here the object file is right, and the linker of your PC got it. Link with <code>arm-none-eabi-gcc</code>.</li><li><strong>A library:</strong> open it in a text editor. Three lines that start with <code>version https://git-lfs</code> mean that Git LFS did not fetch the real file. Run <code>git lfs pull</code>.</li><li>A library for another compiler may also have another format. Ask its vendor for the GCC version.</li></ul>
+</section>
+
+<section class="msg" id="executable-as-input" data-short="A finished program is in the link command">
+<h3>cannot use executable file 'boot.elf' as input to a link <a class="here" href="#executable-as-input" aria-label="Link to this message">#</a></h3>
+<p>Only object files and libraries can be linked. Typical reasons:</p>
+<ul><li>A pattern such as <code>build/*</code> in the makefile also finds the result of the last build.</li><li>An object file was made without <code>-c</code>. Then <code>-o main.o</code> is a whole program with the name of an object file.</li><li>Bootloader and application should become one image. Link them separately and join their HEX files.</li><li>The application calls functions of the bootloader. Then it needs only their addresses:</li></ul>
+<pre tabindex="0"><code>arm-none-eabi-gcc … -Wl,--just-symbols=boot.elf -o firmware.elf</code></pre>
+</section>
+
+<section class="msg" id="cannot-write" data-short="The linker cannot write its result">
+<h3>cannot open map file build/firmware.map: No such file or directory <a class="here" href="#cannot-write" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>cannot open output file firmware.elf: Permission denied</code></p>
+<ul><li><strong>No such file or directory:</strong> the folder does not exist, and ld does not create it. Create it before the link, in a makefile with <code>mkdir -p</code>.</li><li><strong>Permission denied:</strong> on Windows another program has the file open. End the debug session and close the tools that show the ELF or MAP file.</li></ul>
+<p>Up to ld 2.44, a map file that cannot be written stops the build. With ld 2.45 and 2.47 the program was linked anyway, without the map.</p>
+</section>
+
+<section class="msg" id="unknown-option" data-short="An option is for another linker">
+<h3>unrecognized option '--major-image-version' <a class="here" href="#unknown-option" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>unable to disambiguate: -search_paths_first</code>, older versions <code>cannot find entry symbol arch_paths_first</code></p>
+<p>The compiler passes everything after <code>-Wl,</code> to the linker, and this linker does not know it.</p>
+<ul><li><code>--major-image-version</code>, <code>--out-implib</code>: options for Windows programs. CMake adds them when it has no toolchain file. <a href="#cmake-test">The toolchain file</a></li><li><code>-search_paths_first</code>: an option for the linker of macOS, with the same cause.</li><li><code>--no-warn-rwx-segments</code>, <code>--no-warn-execstack</code>: exist since ld 2.39, which came with GCC 12. An older linker does not have the warning either, so remove the option.</li></ul>
+</section>
+
+<section class="msg" id="vfp" data-short="Hardware and software floating point are mixed">
+<h3>firmware.elf uses VFP register arguments, libfilter.a(filter.o) does not <a class="here" href="#vfp" aria-label="Link to this message">#</a></h3>
+<p class="also">Also printed: failed to merge target specific data of file libfilter.a(filter.o)</p>
+<p>With <code>-mfloat-abi=hard</code>, functions take <code>float</code> values in the registers of the floating-point unit. One of these files was compiled without it. Compile every file and every library with the same three options, for a Cortex-M4F:</p>
+<pre tabindex="0"><code>-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard</code></pre>
+<p>If the message names files of the compiler itself, such as <code>libc.a</code>, <code>libgcc.a</code> or <code>crt0.o</code>, the options are missing in the link command. GCC uses them there to choose the right library.</p>
+</section>
+
+<section class="msg" id="profiles" data-short="A file was compiled for another processor">
+<h3>filter.o: conflicting architecture profiles A/M <a class="here" href="#profiles" aria-label="Link to this message">#</a></h3>
+<p>M stands for Cortex-M, R for Cortex-R and A for Cortex-A and similar. This file was compiled for another kind of processor than the rest. Check that its compile command has the right <code>-mcpu</code>. Without any option GCC compiles for an ARM7TDMI.</p>
+</section>
+
+<section class="msg" id="no-type" data-short="An assembler function has no type">
+<h3>fast.o(fast): Unknown destination type (ARM/Thumb) in main.o <a class="here" href="#no-type" aria-label="Link to this message">#</a></h3>
+<p class="also">Also printed: dangerous relocation: unsupported relocation</p>
+<p>The linker has to know whether <code>fast</code> is Thumb code, and the assembler file does not say so. Add one line before the label:</p>
+<pre tabindex="0"><code>.global fast
+.type fast, %function
+fast:</code></pre>
+<p><strong>Do not go back to an older toolchain for this.</strong> ld 2.35 and 2.40 linked the same file without a message and turned the call into <code>blx</code>, which switches to Arm code. A Cortex-M has no such instruction, so the call ends in a fault.</p>
+<p>If the message starts with the name in parentheses, without a file, the function does not exist at all. Then it only repeats an <code>undefined reference</code>.</p>
+</section>
+
+<section class="msg" id="truncated" data-short="The target of a reference is too far away">
+<h3>relocation truncated to fit: R_ARM_PREL31 against `.qspi' <a class="here" href="#truncated" aria-label="Link to this message">#</a></h3>
+<p><code>R_ARM_PREL31</code> is an entry in the exception table, and it reaches 1 GB. Code in external memory at <code>0x90000000</code> is further away from a table in Flash at <code>0x08000000</code>. If that code throws no exceptions, compile it without the table:</p>
+<pre tabindex="0"><code>-fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables</code></pre>
+<p>For other relocations the rule is the same: the instruction cannot reach the address. In assembler code, load the address into a register first and then branch to it.</p>
+</section>
+
+<section class="msg" id="section-type-conflict" data-short="Constants and variables share a section name">
+<h3>'table' causes a section type conflict with 'buffer' in section '.ext_ram' <a class="here" href="#section-type-conflict" aria-label="Link to this message">#</a></h3>
+<p>This comes from the compiler. A section is either read-only or writable, and one of these two objects is <code>const</code>. Use two names, for example <code>.ext_ram</code> for the variables and <code>.ext_rom</code> for the constants.</p>
+</section>
+</div></section>
+
+<section class="group" id="warnings"><div class="wrap"><h2>Warnings that do not stop the build</h2>
+
+<section class="msg" id="rwx" data-short="A block is writable and executable">
+<h3>warning: firmware.elf has a LOAD segment with RWX permissions <a class="here" href="#rwx" aria-label="Link to this message">#</a></h3>
+<p>Harmless on a microcontroller in nearly every case. Since version 2.39, ld checks the access flags in the ELF file, and the usual linker script puts one writable section, <code>.init_array</code>, next to the code. Mark it as read-only:</p>
+<pre tabindex="0"><code>.init_array (READONLY) : { … } >FLASH</code></pre>
+<p><a href="https://itainover-create.github.io/fw-mem-guard/load-segment-rwx-permissions.html">Find the section that causes it, and the two cases that need another fix</a></p>
+</section>
+
+<section class="msg" id="exec-stack" data-short="One file has no mark about the stack">
+<h3>warning: main.o: missing .note.GNU-stack section implies executable stack <a class="here" href="#exec-stack" aria-label="Link to this message">#</a></h3>
+<p>Harmless on a microcontroller: the mark is for the Linux loader, and nothing in your firmware reads it. ld 2.39 and newer print this when some files have the mark and others do not. Objects from Clang, Rust and Swift and some assembler files have it, those from <code>arm-none-eabi-gcc</code> do not. This ends the message and changes no byte of the firmware:</p>
+<pre tabindex="0"><code>-Wl,-z,noexecstack</code></pre>
+</section>
+
+<section class="msg" id="size-changed" data-short="Two files do not agree on the size of a variable">
+<h3>warning: size of symbol `settings' changed from 16 in old.o to 24 in new.o <a class="here" href="#size-changed" aria-label="Link to this message">#</a></h3>
+<p>Take this one seriously. Both files define the variable, each with another size. With <code>-fcommon</code>, which was the default before GCC 10, ld makes one variable of the two and links without an error. Define it in one <code>.c</code> file, write <code>extern</code> in the header, and include that header in both files.</p>
+<p>If the message comes together with <code>multiple definition</code>, two versions of the same library are in the link. Keep one.</p>
+</section>
+
+<section class="msg" id="stubs" data-short="Some system calls do nothing">
+<h3>warning: _close is not implemented and will always fail <a class="here" href="#stubs" aria-label="Link to this message">#</a></h3>
+<p class="also">Also <code>_lseek</code>, <code>_read</code>, <code>_write</code>, <code>_fstat</code>, <code>_isatty</code>, <code>_getpid</code>, <code>_kill</code></p>
+<p>The link uses <code>--specs=nosys.specs</code>, which answers the system calls of the C library with functions that do nothing. An empty <code>main</code> gets four of these warnings, and the functions are not even in the firmware. If you use <code>printf</code>, they mean that its text goes nowhere.</p>
+<p><a href="https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html">Check what is really linked, and remove the warnings</a></p>
+</section>
+
+<section class="msg" id="float-format" data-short="printf prints no floating point">
+<h3>The float formatting support is not enabled, check your MCU Settings … <a class="here" href="#float-format" aria-label="Link to this message">#</a></h3>
+<p>STM32CubeIDE prints this, not the compiler. The small C library (newlib-nano) leaves <code>%f</code> out, and the number stays empty. To get it, add the option to the link:</p>
+<pre tabindex="0"><code>-u _printf_float</code></pre>
+<p>It costs 10,532 bytes of Flash on a Cortex-M4F and 17,252 on a Cortex-M0+. <a href="https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html">Measured costs, and a way without it</a></p>
+</section>
+
+<section class="msg" id="wchar" data-short="Wide characters have two sizes">
+<h3>warning: text.o uses 2-byte wchar_t yet the output is to use 4-byte wchar_t <a class="here" href="#wchar" aria-label="Link to this message">#</a></h3>
+<p>One file was compiled with <code>-fshort-wchar</code> or comes from another compiler. It matters only if the two sides exchange <code>wchar_t</code> text. If they do not, add <code>-Wl,--no-wchar-size-warning</code> to the link.</p>
+</section>
+
+<section class="msg" id="enums" data-short="Enums have two sizes">
+<h3>warning: mode.o uses 32-bit enums yet the output is to use variable-size enums <a class="here" href="#enums" aria-label="Link to this message">#</a></h3>
+<p>One file was compiled with <code>-fno-short-enums</code> or comes from another compiler. If the two sides share an enum in a struct or through a pointer, the layout is different and the data is wrong: compile both with the same option. If they do not, add <code>-Wl,--no-enum-size-warning</code> to the link.</p>
+</section>
+</div></section>
+<section class="guide" id="checked"><div class="wrap"><h2>How this was checked</h2>
+<p>86 small programs, each with one mistake on purpose, were linked with thirteen toolchains. Then each fix was applied and the program was linked again. <a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/linker-errors">The programs, the script and the output of every linker</a> are public, so you can repeat it with your own compiler.</p>
+<ul><li>Arch Linux: GCC 16.2.0, ld 2.47.20260726</li><li>Arm: GCC 15.3.1, ld 2.45.1</li><li>STM32CubeIDE: GCC 14.3.1, ld 2.44</li><li>Arm: GCC 14.2.1, ld 2.43.1</li><li>Debian 13: GCC 14.2.1, ld 2.44</li><li>xPack: GCC 14.2.1, ld 2.43.1</li><li>Arm: GCC 13.3.1, ld 2.42</li><li>Arm: GCC 12.3.1, ld 2.40</li><li>xPack: GCC 12.3.1, ld 2.40</li><li>Debian 12: GCC 12.2.1, ld 2.40</li><li>Arm: GCC 10.3.1, ld 2.36.1</li><li>Ubuntu 20.04: GCC 9.2.1, ld 2.34</li><li>Debian 11: GCC 8.3.1, ld 2.35.2</li></ul>
+<p>The entries for FreeRTOS, the STM32 HAL, <code>SystemInit</code> and <code>_start</code> come from the source code of those projects. They were not part of the lab.</p>
+<p>GNU ld prints the same general messages for AVR, ESP32 and RISC-V. The Arm options in the fixes do not apply there. The linkers of Keil, IAR and LLVM have other messages and are not covered.</p></div></section>
+<section class="guide white"><div class="wrap"><h2>Next steps</h2><div class="cols">
+<div class="box"><h3>It does not fit</h3><p>Open the map file of the failed link and see what fills Flash and RAM, and what pulled it in.</p><a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">Linker map viewer</a></div>
+<div class="box"><h3>It links, but does not run</h3><p>Check whether startup code can reach the initial values of every variable.</p><a href="https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html">Guide to linker script checks</a></div>
+<div class="box"><h3>What does a call cost?</h3><p>Measured Flash, RAM, heap and stack of printf, malloc, string and other lines, for your compiler and processor.</p><a href="https://itainover-create.github.io/fw-mem-guard/flash-ram-cost-calculator.html">Cost calculator</a></div>
+<div class="box"><h3>Before it overflows</h3><p>Set a limit per region and stop the pull request that breaks it, long before the linker does.</p><a href="https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html">See two real pull requests</a></div>
+</div></div></section>
+</main>
+<footer><div class="wrap"><nav aria-label="Footer"><a href="https://itainover-create.github.io/fw-mem-guard/">Home</a><a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">Map viewer</a><a href="https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html">Script checks</a><a href="https://itainover-create.github.io/fw-mem-guard/flash-ram-cost-calculator.html">Cost calculator</a><a href="https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html">Flash overflow</a><a href="https://itainover-create.github.io/fw-mem-guard/region-ram-overflowed.html">RAM overflow</a><a href="https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html">Flash costs</a><a href="https://itainover-create.github.io/fw-mem-guard/SUPPORTED_INPUTS.html">Compatibility</a><a href="https://itainover-create.github.io/fw-mem-guard/PRIVACY.html">Privacy</a><a href="https://itainover-create.github.io/fw-mem-guard/SUPPORT.html">Support</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav><p>STM32 and STM32CubeIDE are trademarks of STMicroelectronics. Arm and Cortex are trademarks of Arm Limited. FW Mem Guard is an independent project.</p></div></footer>
+</body></html>
