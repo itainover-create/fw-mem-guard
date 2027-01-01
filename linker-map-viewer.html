@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wVUYKCAkW4r1K7qR9CZflv5sDIHg7U42ZhQk2mUeIFg='; style-src 'sha256-FgJ3M3N4iXc8VwqWikk5J5E+LL2PzJU2MSAFqAT+bWk='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r3khe9PGrZaMWpysyJLFNA/gZNuMhq+CTAH9S7QIplw='; style-src 'sha256-FgJ3M3N4iXc8VwqWikk5J5E+LL2PzJU2MSAFqAT+bWk='; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Linker map viewer: compare two GNU ld .map files online</title>
 <meta name="description" content="Open a GNU ld .map file to see what fills Flash and RAM, or open two to see what grew and why. Reads maps from failed links too. Runs in your browser with no upload.">
 <link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">
@@ -140,22 +140,27 @@ footer{padding:2rem 0}footer p{color:#c1d9df;font-size:.94rem;margin-top:.8rem;m
 <dt>STM32CubeIDE</dt><dd><code>Debug/&lt;project&gt;.map</code> or <code>Release/&lt;project&gt;.map</code>, next to the ELF. Projects write it by default.</dd>
 <dt>STM32CubeMX with CMake</dt><dd><code>&lt;project&gt;.map</code> in the build folder. The generated toolchain file already asks for it.</dd>
 <dt>Your own CMake or Makefile</dt><dd>Link with <code>-Wl,-Map=firmware.map</code>. In CMake: <code>target_link_options(app PRIVATE -Wl,-Map=firmware.map)</code>.</dd>
-<dt>PlatformIO</dt><dd>Add <code>build_flags = -Wl,-Map,firmware.map</code> to <code>platformio.ini</code>. The file appears in the project folder.</dd>
+<dt>ESP-IDF</dt><dd><code>build/&lt;project&gt;.map</code>, written by default.</dd>
 <dt>Zephyr</dt><dd><code>build/zephyr/zephyr.map</code>. If the link failed, look for <code>zephyr_pre0.map</code> in the same folder.</dd>
+<dt>Raspberry Pi Pico SDK</dt><dd><code>build/&lt;target&gt;.elf.map</code>, if the project calls <code>pico_add_extra_outputs</code> as the examples do.</dd>
+<dt>Arduino</dt><dd>Choose Sketch, then Export Compiled Binary, and look in the <code>build</code> folder of the sketch. The cores for ESP32, ESP8266, STM32, Pico, SAMD, nRF52, Nano 33 BLE and UNO R4 write a map by default. The AVR core does not. For an Uno or a Mega, first create <code>platform.local.txt</code> next to the core’s <code>platform.txt</code> with this line: <code>compiler.c.elf.extra_flags=-Wl,-Map,{build.path}/{build.project_name}.map</code></dd>
+<dt>PlatformIO</dt><dd>Add <code>build_flags = -Wl,-Map,firmware.map</code> to <code>platformio.ini</code>. The file appears in the project folder.</dd>
 </dl>
 <p>Keep a copy before you change anything: the next build overwrites the file. Many projects can rebuild the old commit into a second folder and give you both.</p></div></section>
 <section class="guide white" id="read"><div class="wrap"><h2>How to read the result</h2>
 <ul>
-<li><strong>Used</strong> runs from the start of the region to its last occupied byte. Gaps count, because the next section starts after them. GNU ld reports the same number with <code>--print-memory-usage</code>.</li>
+<li><strong>Used</strong> runs from the start of the region to its last occupied byte. Gaps count, because the next section starts after them. GNU ld reports the same number with <code>--print-memory-usage</code>, with two exceptions.</li>
+<li><strong>Where ld counts differently.</strong> It leaves out the stored copy of <code>.data</code> if the linker script places it with <code>AT(address)</code>, and <a href="https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html">does not notice when that copy no longer fits</a>. And it counts a heap that takes all the remaining RAM, so RAM looks full in every build. This page shows that space separately.</li>
+<li><strong>Heap and stack reservations</strong> count here with their full size. If the script gives them the type <code>COPY</code>, ld leaves them out, and a map does not always show that.</li>
 <li><strong>Initialized data counts twice.</strong> A section with a RAM address and a Flash load address takes space in both.</li>
 <li><strong>First pulled in by</strong> follows the archive table at the top of the map from a library object back to your file. It names the first reference the linker met. Removing it saves nothing if another file needs the same code.</li>
 <li><strong>Symbols</strong> are as fine as your build. Without <code>-ffunction-sections</code> and <code>-fdata-sections</code>, a file's functions share one entry.</li>
 <li><strong>A failed link</strong> still leaves a complete map when the only problem is size. If the linker stopped earlier, for example on an undefined reference, the map may have no sizes.</li>
 </ul>
 <h3>What was checked</h3>
-<p>On 56 test links with two toolchains (Arm GNU 15.3 and the GCC 14.3 of STM32CubeIDE), all 128 region totals and every overflow message matched the linker’s own numbers. On five more projects, two of them built from MicroPython and Zephyr, the totals matched the FW Mem Guard command line.</p>
-<p>A map does not contain section flags, so the page infers which RAM sections also store starting values in Flash. The VS Code extension and the command line read the ELF together with the map and stop if they disagree. Use those for a pass or fail decision.</p>
-<p>Not supported: Keil and Arm Compiler (armlink), IAR and LLVM lld maps. RISC-V, Xtensa and AVR toolchains also use GNU ld, but this page has only been tested with Arm builds.</p></div></section>
+<p>On 127 test links, 435 region totals were compared. 410 equal the linker’s own numbers, and 8 equal the sizes that Arduino prints for AVR boards. The ELF file confirms the other 17: in 14 the linker <a href="https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html">leaves the stored copy of .data out</a>, and in 3 its table skips the region. All 21 overflow messages matched. The links cover Arm Cortex-M with two toolchains, AVR, RISC-V, the ESP8266 and seven ESP32 chips, and 32 of them are builds with ten Arduino cores. On five more projects, two of them built from MicroPython and Zephyr, the totals matched the FW Mem Guard command line.</p>
+<p>A map does not contain section flags, so the page infers which RAM sections also store starting values in Flash. FW Mem Guard reads the ELF together with the map, in VS Code and on the command line, and stops if they disagree. Use it for a pass or fail decision on an Arm build.</p>
+<p>Other chips whose toolchain links with GNU ld should work the same way, but have not been tried. Not supported: Keil and Arm Compiler (armlink), IAR and LLVM lld maps.</p></div></section>
 <section class="guide"><div class="wrap"><h2>Next steps</h2><div class="cols">
 <div class="box"><h3>The link failed</h3><p>Work from the error message to the code that grew, with a real 32 KB example.</p><a href="https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html">region FLASH overflowed by N bytes</a></div>
 <div class="box"><h3>Is this normal?</h3><p>Measured Flash cost of printf, assert, new, a static object, double and more.</p><a href="https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html">What one line costs in Flash</a></div>
@@ -183,8 +188,10 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
   const hex = s => parseInt(s, 16);
   // Matches .bss, .sbss, .ccmbss, .sram2_bss, .bss.name, COMMON, .noinit and .ram_noinit.*
   const NOT_LOADED = /^(?:COMMON$|\.scommon\b|\.gnu\.linkonce\.s?b\.|\.\w*bss(?=$|[._\d])|\.\w*no_?(?:init|load|bits)(?=$|[._\d]))/i;
-  const NOT_IN_IMAGE = /^\.(?:z?debug|stab|comment$|note\.GNU-stack|gnu\.(?:attributes|lto|build\.attributes)|gnu_debug|ARM\.attributes|riscv\.attributes|xtensa\.info|xt\.|symtab|strtab|shstrtab|line$|mdebug|pdr$|reginfo$|gptab|gdb_index|SUNW_ctf)/;
+  const NOT_IN_IMAGE = /^\.(?:z?debug|stab|comment$|note\.GNU-stack|gnu\.(?:attributes|lto|build\.attributes)|gnu_debug|ARM\.attributes|riscv\.attributes|xtensa\.info|xt\.|symtab|strtab|shstrtab|line$|mdebug|pdr$|reginfo$|gptab|gdb_index|SUNW_ctf|noload$)/;
   const RESERVED = /heap|stack/i;
+  // Thread-local .bss is a template: the linker gives it an address but no room, so the next section starts there too.
+  const TEMPLATE = /(?:^|\.)tbss$/;
   const TWO_HEX = /^\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?:\s+(.*))?$/;
 
   class MapError extends Error { constructor(code, message) { super(message); this.code = code; } }
@@ -192,7 +199,7 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
   /** Recognise the common wrong files before trying to parse, so the message can help. */
   function refuse(text) {
     const head = text.slice(0, 4000);
-    if (/^\x7fELF/.test(head)) throw new MapError('elf', 'This is the ELF. The page needs the .map file from the same link.');
+    if (/^\x7fELF/.test(head)) throw new MapError('elf', 'This is the ELF file. Open the .map file from the same link instead.');
     if (/Component: (?:ARM|Arm) .*Tool: armlink|Image Symbol Table|Removing Unused input sections from the image/.test(text.slice(0, 200000))) throw new MapError('armlink', 'This is a Keil / Arm Compiler (armlink) map. Only GNU ld maps are read here.');
     if (/IAR ELF Linker|^# {2,}IAR /m.test(head)) throw new MapError('iar', 'This is an IAR map. Only GNU ld maps are read here.');
     if (/^\s*VMA\s+LMA\s+Size\s+Align\s+Out\s+In\s+Symbol/m.test(head)) throw new MapError('lld', 'This is an LLVM lld map. Only GNU ld maps are read here.');
@@ -203,12 +210,12 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     if (typeof text !== 'string' || !text.trim()) throw new MapError('empty', 'The file is empty.');
     refuse(text);
     const map = {regions: [], sections: [], why: new Map(), output: null, format: null, lines: 0, relocatable: false};
-    let phase = 'why', section = null, item = null, longSection = null, longInput = null, member = null, table = [];
+    let phase = 'why', section = null, item = null, longSection = null, longInput = null, member = null, table = [], header = null, previous = null, bare = false;
     let at = 0, lineNo = 0;
     const end = text.length;
     const open = (name, vma, size, lma) => {
-      item = null;
-      section = {name, vma, lma: lma === null ? vma : lma, hasLma: lma !== null, size, items: [], line: lineNo};
+      item = null; bare = false;
+      section = {name, vma, lma: lma === null ? vma : lma, hasLma: lma !== null, size, items: [], line: lineNo, follows: previous, reserved: RESERVED.test(name)};
       map.sections.push(section);
     };
     const add = (name, addr, size, owner) => {
@@ -226,12 +233,14 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       at = stop + 1; lineNo++;
       if (!line) continue;
       if (phase !== 'body') {
-        // The row that closes the memory table is not translated, unlike its heading.
-        if (/^\*default\*\s+0x0+\s+0xf+\s*$/.test(line)) { map.regions = table; phase = 'body'; continue; }
+        // This row belongs to every memory table and is not translated, unlike the headings. It is the last one,
+        // or the first when a second linker script adds the regions.
+        if (/^\*default\*\s+0x0+\s+0xf+\s*$/.test(line)) { map.regions = table; phase = 'table'; continue; }
         if (table.length && line === 'Linker script and memory map') { map.regions = table; phase = 'body'; continue; }
-        const row = /^(\S+)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?:\s+([!a-z]+))?\s*$/i.exec(line);
+        const row = /^(\S+)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?:\s+(!?[a-z]+(?: ?![a-z]+)?))?\s*$/i.exec(line); // "rw!x", or "rw !x" from older linkers
         if (row) { table.push({name: row[1], origin: hex(row[2]), length: hex(row[3]), attributes: row[4] || ''}); continue; }
-        if (phase === 'why') {
+        if (phase === 'table') phase = 'body';
+        else {
           const one = /^(\S.*?\.[a-z]+\(.+?\))(?:\s+(.*\(.*\)))?\s*$/i.exec(line);
           if (one && line[0] !== ' ') { member = one[1]; if (one[2]) { map.why.set(member, one[2].trim()); member = null; } }
           else if (member && /^\s+\S/.test(line)) { map.why.set(member, line.trim()); member = null; }
@@ -241,15 +250,17 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       }
       const first = line.charCodeAt(0);
       if (first !== 32 && first !== 9) {
-        longInput = null; longSection = null; item = null;
+        longInput = null; longSection = null; item = null; bare = false;
         if (line === 'Cross Reference Table') break;
         const head = /^(\S+)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?:\s.*?0x([0-9a-f]+))?\s*$/.exec(line);
+        if (head || /^\S+$/.test(line)) { previous = header; header = head ? head[1] : line; }
         if (head) { open(head[1], hex(head[2]), hex(head[3]), head[4] ? hex(head[4]) : null); continue; }
         const out = /^OUTPUT\((.+?)(?:\s+(\S+))?\)$/.exec(line);
         if (out) { map.output = out[1]; map.format = out[2] || null; continue; }
-        if (/^\S+$/.test(line)) longSection = line; else section = /^(?:LOAD|START GROUP|END GROUP) ?/.test(line) ? section : null;
+        if (/^\S+$/.test(line)) { longSection = line; bare = line !== '/DISCARD/'; } else section = /^(?:LOAD|START GROUP|END GROUP) ?/.test(line) ? section : null;
         continue;
       }
+      if (bare && !/^\s*\*\(|^\s+0x0*1\s+ASSERT\s*\(/.test(line) && !(longSection && /^\s+0x[0-9a-f]+\s+0x[0-9a-f]+(?:\s+load address\s+0x[0-9a-f]+)?\s*$/.test(line))) { map.loose = true; bare = false; }
       if (line.charCodeAt(1) !== 32) {
         longSection = null; longInput = null;
         const whole = /^ (\S+)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: (.*))?$/.exec(line);
@@ -268,6 +279,11 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
         continue;
       }
       longSection = null; longInput = null;
+      if (section && section.reserved) {
+        // ". = ORIGIN (RAM) + LENGTH (RAM)" and the like: the section reaches to a fixed address, whatever its contents.
+        const to = /^\s+0x([0-9a-f]+)\s+\. = (?!ALIGN \(0x)(.+)$/.exec(line);
+        if (to && !/(?:^|[^\w.])\.(?![\w.])/.test(to[2])) section.reaches = hex(to[1]);
+      }
       if (!item) continue;
       const symbol = /^\s+0x([0-9a-f]+)\s{2,}(\S.*)$/.exec(line);
       if (!symbol || /^(?:PROVIDE(?:_HIDDEN)?|HIDDEN|ASSERT)\s*\(|^[^\s=]+ [-+*/&|]?= |^\[/.test(symbol[2])) continue;
@@ -278,13 +294,15 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       if (item.symbols.length < 6) item.symbols.push({name: symbol[2], addr: address});
     }
     map.lines = lineNo;
-    if (phase !== 'body') {
-      if (map.why.size) throw new MapError('early', 'The link stopped before the linker laid out memory, so this map has no sizes. Fix the first linker error, link again and open the new map.');
+    if (phase === 'why') {
+      if (map.why.size) throw new MapError('early', 'The link stopped before the linker laid out memory, so this map has no sizes. Fix the first linker error and link again.');
       throw new MapError('format', 'No GNU ld memory table was found in this file.');
     }
     classify(map);
     if (!map.sections.some(s => s.image && s.size)) throw new MapError('format', 'No linked sections were found after the memory table.');
     settle(map);
+    uncounted(map);
+    familyScript(map);
     if (!map.regions.length) synthesize(map);
     place(map);
     return map;
@@ -306,6 +324,8 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     }
   }
 
+  const takesRoom = s => s.image && s.size > 0 && !s.template;
+
   /** Decide which output sections are part of the device image, and which also need load bytes. */
   function classify(map) {
     const inImage = [];
@@ -317,7 +337,10 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       if (sawDebug && s.vma === 0 && !s.hasLma) { s.image = false; continue; }
       inImage.push(s);
     }
-    const used = inImage.filter(s => s.size > 0);
+    for (const s of inImage) if (TEMPLATE.test(s.name)) { s.template = true; s.loaded = false; }
+    const used = inImage.filter(takesRoom);
+    // AVR parts that map Flash into the data space give .rodata a second address for the same bytes.
+    if (/-avr$/.test(map.format || '')) for (const s of used) s.window = s.hasLma && s.lma !== s.vma && s.vma < 0x800000;
     used.forEach((s, i) => {
       s.loaded = false;
       if (!s.hasLma || s.lma === s.vma) return;
@@ -332,9 +355,44 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     });
   }
 
+  /**
+   * Sections of type COPY have addresses but take no room. The CMSIS templates use the type for the heap and the stack.
+   * The linker leaves them out of its totals and out of the ELF image. The map does not name the type, but it shows in two ways:
+   * the next section starts inside this one, which the linker refuses for sections that do take room, or a heap or stack
+   * has no load address although it comes right behind .data and .bss, where one that takes room keeps their distance.
+   */
+  function uncounted(map) {
+    const used = map.sections.filter(s => s.image && s.size && !s.template);
+    // Where two regions have the same addresses, as on the ESP32-C6, sections may share them as well.
+    const single = s => map.regions.filter(r => s.vma >= r.origin && s.vma < r.origin + r.length).length < 2;
+    let before = null;
+    used.forEach((s, i) => {
+      const stop = s.vma + s.size, next = used[i + 1];
+      // Overlays share run addresses too, but each has its own load address.
+      const inside = next && next.vma >= s.vma && next.vma < stop && !(s.hasLma && next.hasLma && next.lma !== s.lma) && !s.loaded && single(s);
+      const again = s.reserved && before && before.held && s.vma < before.stop;
+      const bare = s.reserved && before && !s.hasLma && s.follows === before.name && before.lma !== before.vma && s.vma >= before.vma + before.size && s.vma - before.vma - before.size <= 256;
+      if (inside || again || bare) { s.image = false; s.uncounted = true; before = {...(before || {}), name: s.name, stop, held: true}; }
+      else before = {name: s.name, vma: s.vma, lma: s.lma, size: s.size, stop, held: false};
+    });
+  }
+
+  /**
+   * Many AVR toolchains, the one of Arduino among them, link with one script for a whole family of parts.
+   * Its sizes are upper limits, and its RAM starts at the I/O registers instead of the first variable.
+   */
+  function familyScript(map) {
+    const data = /-avr$/.test(map.format || '') && map.regions.find(r => r.name === 'data');
+    // The defaults of GNU ld for avr2 to avrxmega7, and for avrtiny. A part's own size replaces them.
+    if (!data || !([0xffa0, 0xff00, 0xfe00].includes(data.length) || (data.origin === 0x800040 && data.length === 0x100))) return;
+    const first = Math.min(...map.sections.filter(s => takesRoom(s) && s.vma >= data.origin && s.vma < data.origin + data.length).map(s => s.vma));
+    if (first !== Infinity) { data.length -= first - data.origin; data.origin = first; }
+    for (const r of map.regions) if (r === data || r.name === 'text') { r.span = r.length; r.length = null; r.family = true; }
+  }
+
   /** Maps without a MEMORY block have no named regions: group neighbouring sections instead. */
   function synthesize(map) {
-    const used = map.sections.filter(s => s.image && s.size).sort((a, b) => a.vma - b.vma);
+    const used = map.sections.filter(takesRoom).sort((a, b) => a.vma - b.vma);
     let last = null;
     for (const s of used) {
       const stop = s.vma + s.size;
@@ -344,6 +402,10 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     }
     for (const r of map.regions) r.span = r.cluster.stop - r.origin;
   }
+
+  const writable = r => /w/i.test(r.attributes.split('!')[0]);
+  /** Some scripts declare Flash so large that it covers the RAM too. What lies in the RAM belongs only there. */
+  const behind = (outer, inner) => inner.length !== null && inner.length < outer.length && inner.origin >= outer.origin && inner.origin + inner.length <= outer.origin + outer.length && writable(inner) !== writable(outer);
 
   /** Give every section its run region and, when it is loaded from elsewhere, its load region. */
   function place(map) {
@@ -364,19 +426,28 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       }
       const hits = [];
       map.regions.forEach((r, i) => { if (address >= r.origin && (address < r.origin + size(r) || (!bytes && address === r.origin + size(r)))) hits.push(i); });
-      if (hits.length) return hits;
+      if (hits.length) return hits.filter(i => !hits.some(j => behind(map.regions[i], map.regions[j])));
       if (hint >= 0) return [hint];
       // First section that starts beyond the end of a full bank.
       let best = -1;
       map.regions.forEach((r, i) => { const over = address - (r.origin + size(r)); if (over >= 0 && over <= 4096 && cursor[i] !== null && address - cursor[i] <= 4096) best = i; });
       return best < 0 ? [] : [best];
     };
+    // Several ESP32 chips reach code, constant data and external RAM through the same addresses. ESP-IDF tells them apart by name.
+    const own = (s, hits) => {
+      for (const [region, section] of [[/^ext(?:ern)?_ram/, /^\.ext_ram/], [/^irom_seg$/, /^\.flash\.text/]]) {
+        const mine = hits.filter(i => region.test(map.regions[i].name));
+        if (mine.length && mine.length < hits.length) hits = section.test(s.name) ? mine : hits.filter(i => !mine.includes(i));
+      }
+      return hits;
+    };
     for (const s of map.sections) {
-      if (!s.image || !s.size) continue;
-      s.runIn = find(s.vma, s.size, -1);
-      for (const i of s.runIn) cursor[i] = Math.max(cursor[i] || 0, s.vma + s.size);
+      if (!takesRoom(s)) continue;
+      const start = s.window ? s.lma : s.vma;
+      s.runIn = own(s, find(start, s.size, -1));
+      for (const i of s.runIn) cursor[i] = Math.max(cursor[i] || 0, start + s.size);
       s.loadIn = [];
-      if (s.loaded) {
+      if (s.loaded && !s.window) {
         s.loadIn = find(s.lma, s.size, -1).filter(i => !s.runIn.includes(i));
         for (const i of s.loadIn) cursor[i] = Math.max(cursor[i] || 0, s.lma + s.size);
       }
@@ -388,8 +459,8 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     return map.regions.map((r, index) => {
       const blocks = [];
       for (const s of map.sections) {
-        if (!s.image || !s.size) continue;
-        if (s.runIn.includes(index)) blocks.push({section: s, start: s.vma, size: s.size, load: false});
+        if (!takesRoom(s)) continue;
+        if (s.runIn.includes(index)) blocks.push({section: s, start: s.window ? s.lma : s.vma, size: s.size, load: false});
         if (s.loadIn.includes(index)) blocks.push({section: s, start: s.lma, size: s.size, load: true});
       }
       blocks.sort((a, b) => a.start - b.start || a.size - b.size);
@@ -400,11 +471,27 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
         const fresh = b.start + b.size - Math.max(stop, b.start);
         if (fresh > 0) { bytes += fresh; stop = b.start + b.size; }
       }
-      return {name: r.name, origin: r.origin, length: r.length, used: stop - r.origin, bytes, holes: stop - r.origin - bytes, gaps, blocks,
-        over: r.length === null ? 0 : Math.max(0, stop - r.origin - r.length)};
+      const over = r.length === null ? 0 : Math.max(0, stop - r.origin - r.length);
+      // The linker checks load addresses only when the script writes AT> REGION. With AT(address) this overflow passes unnoticed.
+      // The heap often takes whatever is left, or the stack sits at the end with nothing in between. ld then reports the region
+      // as full for every build, and growth stays invisible. That space is kept apart from what is used.
+      let spare = null;
+      if (r.length !== null && !over) {
+        for (const b of blocks) {
+          const x = !b.load && b.section.reaches && b.section.items.find(y => y.kind === 'fill' && y.addr + y.size === b.section.reaches);
+          if (x && (!spare || x.size > spare.size)) spare = {size: x.size, section: b.section.name, item: x};
+        }
+        const wide = [...gaps].sort((a, b) => b.size - a.size)[0];
+        if (!spare && wide && stop === r.origin + r.length && RESERVED.test(wide.before)) spare = {size: wide.size, section: wide.before, item: null, gap: wide};
+      }
+      const open = spare && spare.gap ? gaps.filter(g => g !== spare.gap) : gaps, kept = spare ? spare.size : 0;
+      const past = over > 0 ? blocks.filter(b => b.start + b.size > r.origin + r.length) : [];
+      const byLoad = past.length && past.every(b => b.load) ? past[0].section.name : null;
+      return {name: r.name, origin: r.origin, length: r.length, used: stop - r.origin - kept, bytes: spare && spare.item ? bytes - kept : bytes, holes: stop - r.origin - bytes - (spare && spare.gap ? kept : 0), gaps: open, blocks, over, byLoad, spare};
     });
   }
 
+  const PLUGIN = ' (symbol from plugin)';
   const TEMP = /(?:^|[\\/])cc[A-Za-z0-9]{5,8}\.o$/;
   /** Split an owner such as "libs/libc_nano.a(libc_a-dtoa.o)" and drop build-specific parts. */
   function ownerOf(raw, strip) {
@@ -426,13 +513,15 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
   /** Directory shared by all project objects, so two build folders still match. */
   function sharedFolder(map) {
     let shared = null;
-    for (const s of map.sections) if (s.image) for (const x of s.items) {
-      if (x.kind !== 'input' || !x.owner || /\)$/.test(x.owner) || TEMP.test(x.owner) || /ltrans\d+/.test(x.owner) || /(?:^|[\\/])crt\w*\.o$/.test(x.owner) || !/[\\/]/.test(x.owner)) continue;
-      const folder = x.owner.replace(/\\/g, '/').replace(/^\.\//, '').replace(/[^/]*$/, '');
+    const take = owner => {
+      if (!owner || /\)$/.test(owner) || TEMP.test(owner) || /ltrans\d+/.test(owner) || /(?:^|[\\/])crt\w*\.o$/.test(owner) || !/[\\/]/.test(owner)) return;
+      const folder = owner.replace(/\\/g, '/').replace(/^\.\//, '').replace(/[^/]*$/, '');
       if (shared === null) shared = folder;
       while (!folder.startsWith(shared)) shared = shared.replace(/[^/]*\/$/, '');
-      if (!shared) return '';
-    }
+    };
+    for (const s of map.sections) if (s.image) for (const x of s.items) if (x.kind === 'input' && shared !== '') take(x.owner);
+    // With link-time optimization only the references still name the project's objects.
+    if (shared === null) for (const reason of map.why.values()) if (shared !== '') take(reason.replace(/ \([^()]*(?:\([^()]*\))?[^()]*\)$/, '').replace(PLUGIN, ''));
     return shared || '';
   }
 
@@ -470,6 +559,8 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       return name.length === Number(n[1]) ? {name, rest: text.slice(n[0].length + name.length)} : null;
     };
     if (!/^_Z/.test(raw)) return raw;
+    const operator = {nw: 'new', na: 'new[]', dl: 'delete', da: 'delete[]'}[raw.slice(2, 4)];
+    if (operator) return 'operator ' + operator;
     const out = one(raw.slice(2));
     return out ? out.name : raw;
   }
@@ -484,6 +575,8 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     let raw = m && m[2] ? m[2] : null;
     if (m && /(?:^|\.)(?:str\d+\.\d+|cst\d+)$/.test(m[2] || '')) return {name: /str\d+\.\d+$/.test(m[2]) ? 'string literals' : 'constant pool', sure: true, pooled: true};
     if (!m) { const own = /^\.[A-Za-z_]\w*\.([A-Za-z_$][\w$]*)$/.exec(item.name); if (own) raw = own[1]; }
+    // avr-libc and the AVR libgcc name sections after the library, not the function.
+    if (raw && /^(?:avr-libc|libgcc)(?:$|\.)/.test(raw)) raw = null;
     if (raw) raw = raw.replace(/\.(?:isra\.\d+|constprop\.\d+|part\.\d+|cold(?:\.\d+)?|lto_priv\.\d+|\d+)+$/, '');
     const start = item.symbols && item.symbols.find(s => s.addr === item.addr);
     if (raw) return {name: !/^_Z/.test(raw) ? raw : start ? start.name : readable(raw), id: raw, sure: true};
@@ -502,9 +595,15 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       return p;
     };
     for (const s of map.sections) {
-      if (!s.image || !s.size) continue;
+      if (!takesRoom(s)) continue;
       const places = [...s.runIn, ...s.loadIn];
       if (!places.length) continue;
+      // Two kinds of ESP-IDF sections that hold addresses but no memory of their own.
+      const kind = /[._]dummy$/.test(s.name) ? 'shared' : s.name === '.flash.rodata_noload' ? 'elfonly' : null;
+      if (kind) {
+        for (const i of places) put(kind + ':' + s.name, () => ({type: kind, name: kind === 'shared' ? 'range shared with another region' : 'data kept in the ELF only', object: s.name, library: null, section: s.name}), i, s.size);
+        continue;
+      }
       let known = 0;
       for (const x of s.items) {
         known += x.size;
@@ -519,7 +618,7 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
           if (o.library && x.owner) members.set(o.key, x.owner);
           make = () => ({type: 'input', name: n.name, exact: n.sure, object: o.object, library: o.library, owner: o.key, section: s.name});
         }
-        for (const i of places) put(key, make, i, x.size);
+        for (const i of places) if (!sizes[i].spare || sizes[i].spare.item !== x) put(key, make, i, x.size);
       }
       const rest = s.size - known;
       if (rest > 0) for (const i of places) put('rest:' + s.name, () => ({type: 'linker', name: 'other bytes in ' + s.name, object: '', library: null, section: s.name}), i, rest);
@@ -534,6 +633,13 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     return {all, members, strip};
   }
 
+  /** With link-time optimization the linker names a library object without its archive. Find it by its own name. */
+  function member(map, name) {
+    if (/[\\/()]/.test(name)) return name;
+    const found = [...map.why.keys()].filter(key => key.endsWith('(' + name + ')'));
+    return found.length === 1 ? found[0] : name;
+  }
+
   /** Follow "included to satisfy reference by" back to the project file or option that started it. */
   function cause(map, raw, strip) {
     let current = raw, via = null;
@@ -541,14 +647,14 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     for (;;) {
       if (seen.has(current)) return null;
       seen.add(current);
-      const reason = map.why.get(current);
+      const reason = (map.why.get(current) || '').replace(PLUGIN, '');
       if (!reason) return via;
       const m = /^(.*?)\s*\(([^()]*(?:\([^()]*\))?[^()]*)\)$/.exec(reason);
       if (!m) return via;
-      if (!m[1]) return m[2].startsWith('--') ? {file: null, symbol: m[2], option: true} : {file: null, symbol: m[2]};
-      const next = m[1];
-      if (!/\.(?:a|lib|rlib)[(:]/i.test(next)) return {file: ownerOf(next, strip).object, symbol: m[2]};
-      via = {file: ownerOf(next, strip).key, symbol: m[2]};
+      if (!m[1]) return m[2].startsWith('--') ? {file: null, symbol: m[2], option: true} : {file: null, symbol: readable(m[2])};
+      const next = member(map, m[1]), symbol = readable(m[2]);
+      if (!/\.(?:a|lib|rlib)[(:]/i.test(next)) return {file: ownerOf(next, strip).object, symbol};
+      via = {file: ownerOf(next, strip).key, symbol};
       current = next;
     }
   }
@@ -564,7 +670,7 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       const zero = {used: 0, bytes: 0, holes: 0, gaps: [], over: 0, length: null, origin: null};
       const p = x || zero, q = y || zero;
       return {name, origin: (y || x).origin, length: y ? y.length : x.length, before: a ? p.used : null, after: q.used, delta: a ? q.used - p.used : null,
-        over: q.over, overBefore: p.over, holesBefore: p.holes, holes: q.holes, gaps: q.gaps, layoutChanged: Boolean(x && y && (x.origin !== y.origin || x.length !== y.length)), missing: a ? (!x ? 'before' : !y ? 'after' : null) : null};
+        over: q.over, byLoad: q.byLoad || null, spare: q.spare ? {size: q.spare.size, section: q.spare.section, stack: Boolean(q.spare.gap)} : null, overBefore: p.over, holesBefore: p.holes, holes: q.holes, gaps: q.gaps, layoutChanged: Boolean(x && y && (x.origin !== y.origin || x.length !== y.length)), missing: a ? (!x ? 'before' : !y ? 'after' : null) : null};
     }).filter(r => r.before || r.after || (r.length && names.length <= 6));
     const index = new Map(regions.map((r, i) => [r.name, i]));
     const rows = new Map();
@@ -593,7 +699,13 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     return {regions, rows: list, single: !a, before: before && brief(before), after: brief(after), costly: costly(after, b.sizes)};
   }
 
-  const brief = m => ({output: m.output, format: m.format, lines: m.lines, sections: m.sections.filter(s => s.image && s.size).length, synthetic: m.regions.some(r => r.synthetic)});
+  /**
+   * FW Mem Guard 0.6.0 refuses some correct maps: assignments behind an empty section, as in the CMSIS template and the Pico SDK,
+   * memory regions of length zero, and COPY sections. Do not offer it for those. It reads Arm builds only.
+   */
+  const checkable = m => /^elf32-littlearm|^$/.test(m.format || '') && !m.loose && m.regions.length > 1 && m.regions.every(r => r.length && !r.synthetic && !/ /.test(r.attributes)) && !m.sections.some(s => s.uncounted);
+
+  const brief = m => ({checkable: checkable(m), output: m.output, format: m.format, lines: m.lines, sections: m.sections.filter(takesRoom).length, synthetic: m.regions.some(r => r.synthetic), uncounted: m.sections.filter(s => s.uncounted).map(s => ({name: s.name, size: s.size})), family: m.regions.some(r => r.family)});
 
   /** A renamed object or a function moved between files is one change, not a removal and an addition. */
   function pair(rows) {
@@ -617,7 +729,7 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
 
   /** RAM sections that store an image elsewhere although their name suggests a plain buffer. */
   function costly(map, sizes) {
-    return map.sections.filter(s => s.image && s.size >= 64 && s.loaded && s.loadIn.length && !/^\.(?:data|sdata|tdata|ram_?func|ram_?text|text|itcm|fast|code|vectors|isr|init|fini|got|preinit|ARM|eh_frame|tm_clone|rodata|jcr|dynamic|rel)/i.test(s.name) && s.items.some(x => x.kind === 'input') && !s.items.some(x => /^\.(?:data|text|rodata)\b/.test(x.name)))
+    return map.sections.filter(s => takesRoom(s) && s.size >= 64 && s.loaded && s.loadIn.length && !/^\.(?:data|sdata|tdata|ram_?func|ram_?text|text|itcm|fast|code|vectors|isr|init|fini|got|preinit|ARM|eh_frame|tm_clone|rodata|jcr|dynamic|rel)/i.test(s.name) && s.items.some(x => x.kind === 'input') && !s.items.some(x => /^\.(?:data|text|rodata)\b/.test(x.name)))
       .map(s => ({name: s.name, size: s.size, run: s.runIn.map(i => sizes[i].name)[0], load: s.loadIn.map(i => sizes[i].name)[0]}));
   }
 
@@ -683,32 +795,41 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       return {bytes: (fresh.length ? fresh : mine).reduce((n, x) => n + x.after[region], 0), reached: !fresh.length};
     };
     const nano = rows.some(x => x.library === 'libc_nano.a');
+    // ESP-IDF chooses its C library, asserts and exceptions in menuconfig, so the linker options below do not apply.
+    const idf = result.regions.some(r => /^(?:iram0_2_seg|irom_seg)$/.test(r.name));
     const stream = from(c => /^std::(?:__cxx11::|__ioinit|w?(?:cout|cerr|clog|cin)\b|ios_base::Init|basic_[io]?stream)/.test(c.symbol));
     add('iostream', stream.bytes, 20000, 'std::cout and the other streams', 'They bring in locale, wide-character and exception code. printf does the same job in far less Flash.', stream.reached);
     const demangler = sum(x => x.object === 'cp-demangle.o');
-    if (stream.bytes < 20000) add('demangler', demangler, 4096, 'The C++ name demangler', 'Exceptions, new and static objects inside functions can bring it in through the default terminate handler, even with -fno-exceptions. Link with --specs=nano.specs, or define your own __gnu_cxx::__verbose_terminate_handler().');
-    if (!nano) add('newlib', sum(x => x.library === 'libc.a'), rows.some(x => x.library === 'libc.a' && /^_s?vf?i?printf_r$|^_v?s?n?f?i?printf_r$/.test(x.name)) ? 4096 : Infinity, 'The full C library, with its large printf', 'Linking with --specs=nano.specs selects newlib-nano instead. It is much smaller and supports fewer format specifiers, so test your format strings.');
+    if (stream.bytes < 20000 && !idf) add('demangler', demangler, 4096, 'The C++ name demangler', 'Exceptions, new and static objects inside functions can bring it in through the default terminate handler, even with -fno-exceptions. Link with --specs=nano.specs, or define your own __gnu_cxx::__verbose_terminate_handler().');
+    if (!nano && !idf) add('newlib', sum(x => x.library === 'libc.a'), rows.some(x => x.library === 'libc.a' && /^_s?vf?i?printf_r$|^_v?s?n?f?i?printf_r$/.test(x.name)) ? 4096 : Infinity, 'The full C library, with its large printf', 'Linking with --specs=nano.specs selects newlib-nano instead. It is much smaller and supports fewer format specifiers, so test your format strings.');
     const float = from(c => /^_(?:printf|scanf)_float$/.test(c.symbol));
-    add('printf-float', float.bytes, 1024, 'Float support in newlib-nano', 'The -u _printf_float or -u _scanf_float option brings it in. Printing scaled integers, such as tenths, avoids it.', float.reached);
+    add('printf-float', float.bytes, 1024, 'Float support in newlib-nano', 'The -u _printf_float or -u _scanf_float option brings it in. If the code prints scaled integers instead, such as tenths, the option can go.', float.reached);
+    add('avr-float', sum(x => x.library === 'libprintf_flt.a' || x.library === 'libscanf_flt.a'), 512, 'Float support in avr-libc printf', 'The options -lprintf_flt and -lscanf_flt select it. Without them printf and scanf are smaller and do not convert floats.');
     const check = from(c => c.symbol === '__assert_func' || c.symbol === '__assert');
-    add('assert', check.bytes, 1024, 'assert() and the printf behind it', 'Define your own __assert_func, or build the release with NDEBUG.', check.reached);
+    if (!idf) add('assert', check.bytes, 1024, 'assert() and the printf behind it', 'Define your own __assert_func, or build the release with NDEBUG.', check.reached);
     const soft = from(c => /^__aeabi_(?:d|cd|f2d|i2d|ui2d|l2d|ul2d)/.test(c.symbol) && c.file && !/\.(?:a|lib)\(/.test(c.file));
     add('double', soft.bytes, 1024, 'Software double arithmetic', 'A literal such as 1.1 is a double. Write 1.1f where float is enough; -Wdouble-promotion reports the places.', soft.reached);
     for (const x of rows) if (/^\.data/.test(x.afterSection || '') && x.exact && !x.library && x.after[region] >= 1024 && !/^(?:string literals|constant pool)$/.test(x.name)) add('data', x.after[region], 1024, x.name + ' is in .data', 'It takes these bytes in RAM and again in Flash, where its starting values are stored. If nothing writes to it, const leaves only the Flash copy.');
     return out.sort((a, b) => b.bytes - a.bytes).slice(0, 4);
   }
 
-  return {parseMap, measure, compare, group, causes, hints, readable, MapError};
+  return {parseMap, measure, compare, group, causes, hints, readable, checkable, MapError};
 });
 'use strict';
 /*
- * Page logic. Everything happens in this tab: the files are read with the File API,
- * and the page's own security policy blocks network requests.
- * Text from the map is only ever written with textContent.
+ * Shows one result of map-reader.js: regions, reasons, rows and the exports.
+ * Shared by the web page (app.js) and the editor view (map-viewer-extension/media/view.js).
+ * Text from a map is only ever written with textContent.
+ *
+ * The host supplies what differs between the two:
+ *   source(state)      the line above the headline
+ *   credit             the last line of the Markdown export
+ *   find(name)         optional; makes the names of project symbols clickable
+ *   rendered()         optional; called after every redraw
+ *   guide(text)        optional; a link to the article about an overflow that the linker does not report
  */
-(() => {
+window.MapReport = host => {
   const R = window.MapReader, $ = id => document.getElementById(id);
-  const PAGE = 'https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html';
   const num = n => Math.round(n).toLocaleString('en-US');
   const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n));
   const size = n => n % 1048576 === 0 ? n / 1048576 + ' MB' : n % 1024 === 0 ? num(n / 1024) + ' KB' : human(n);
@@ -724,7 +845,7 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     return node;
   };
 
-  const state = {before: null, after: null, example: null, result: null, region: 0, by: 'symbol', filter: '', shown: 12, limits: new Map()};
+  const state = {before: null, after: null, about: '', result: null, region: -1, picked: false, by: 'symbol', filter: '', shown: 12};
 
   /* ---------- names ---------- */
   /** Shorten the usual C++ library boilerplate; the full name stays in the tooltip. */
@@ -745,71 +866,26 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
   const withCode = text => text.split(/(--specs=nano\.specs|-u _\w+|-fno-exceptions|-Wdouble-promotion|\b(?:NDEBUG|const|1\.1f?)\b|__\w+(?:::\w+)*(?:\(\))?)/).map((t, i) => i % 2 ? el('code', {text: t, class: t.length < 24 ? 'keep' : null}) : t);
   const reason = c => c.file ? c.file + ' → ' + tidy(c.symbol) : tidy(c.symbol) + ' (-u option or linker script)';
 
-  /* ---------- input ---------- */
-  async function read(file) {
-    if (file.size > 400 * 1048576) throw new R.MapError('large', 'This file is larger than 400 MB. A GNU ld map is normally far smaller.');
-    const map = R.parseMap(await file.text());
-    return {name: file.name, size: file.size, time: file.lastModified, map};
-  }
-  async function take(files, slot) {
-    const list = [...files].slice(0, 2);
-    if (!list.length) return;
-    busy(true);
-    // Let the browser paint the message before a large file blocks the thread.
-    await new Promise(r => setTimeout(r, 30));
-    try {
-      if (list.length === 2) {
-        const pair = [await read(list[0]), await read(list[1])].sort((x, y) => x.time - y.time);
-        [state.before, state.after] = pair; state.example = null;
-        note('The older file was taken as Before. Use Swap if that is the wrong way round.');
-      } else {
-        const one = await read(list[0]);
-        if (state.example) { state.before = state.after = null; state.example = null; }
-        state[slot] = one; note('');
-      }
-      state.region = -1; state.filter = ''; state.shown = 12; state.limits.clear();
-      show();
-      if (state.result) $('results').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-    } catch (error) {
-      note(list.map(f => f.name).join(', ') + ': ' + (error instanceof R.MapError ? error.message : 'This file could not be read as a GNU ld map.'), true);
-      if (!(error instanceof R.MapError)) console.error(error);
-    } finally { busy(false); }
-  }
-  function busy(on) { document.body.classList.toggle('busy', on); }
-  function note(text, bad) { const n = $('note'); n.textContent = text; n.classList.toggle('bad', Boolean(bad)); }
-
-  function example(id) {
-    const e = window.MAP_EXAMPLES[id];
-    if (!e) return;
-    state.before = {name: e.names[0], map: R.parseMap(e.maps[0])};
-    state.after = {name: e.names[1], map: R.parseMap(e.maps[1])};
-    Object.assign(state, {example: id, region: -1, by: 'symbol', filter: '', shown: 12}); state.limits.clear(); note('');
-    show();
-  }
-
   /* ---------- results ---------- */
-  function show() {
-    for (const slot of ['before', 'after']) {
-      const f = state[slot], mine = f && !state.example;
-      $('name-' + slot).textContent = mine ? f.name : '';
-      $('drop-' + slot).classList.toggle('filled', Boolean(mine));
-    }
-    $('swap').hidden = !(state.before && state.after && !state.example);
-    $('clear').hidden = !(state.before || state.after) || Boolean(state.example);
-    for (const b of document.querySelectorAll('[data-example]')) b.setAttribute('aria-pressed', String(b.dataset.example === state.example));
-    const latest = state.after || state.before;
-    if (!latest) { state.result = null; $('results').hidden = true; return; }
-    const pair = state.before && state.after;
-    state.result = R.compare(pair ? state.before.map : null, latest.map);
+  /** `keep` leaves the chosen region, grouping and filter alone, for a new build of the same project. */
+  function show(before, after, {about = '', keep = false} = {}) {
+    const was = keep && state.picked && state.result ? state.result.regions[state.region].name : null;
+    Object.assign(state, {before, after, about, shown: 12});
+    if (!keep) Object.assign(state, {picked: false, filter: ''});
+    if (!after) { state.result = null; $('results').hidden = true; return; }
+    state.result = R.compare(before ? before.map : null, after.map);
     const r = state.result.regions;
-    if (state.region < 0 || state.region >= r.length) {
-      let best = 0;
-      r.forEach((x, i) => { const score = q => q.over * 1e9 + Math.abs(pair ? q.delta : q.after); if (score(x) > score(r[best])) best = i; });
-      state.region = best;
-    }
+    // Start with the region that changed most, or the fullest one. A range that belongs to another region does not count.
+    const held = r.map((_, i) => state.result.rows.reduce((n, x) => x.type === 'shared' ? n + x.after[i] - (before ? x.before[i] : 0) : n, 0));
+    const score = i => r[i].over * 1e9 + Math.abs((before ? r[i].delta : r[i].after) - held[i]);
+    state.region = r.findIndex(x => x.name === was);
+    if (state.region < 0) state.region = r.reduce((best, _, i) => score(i) > score(best) ? i : best, 0);
     $('results').hidden = false;
     render();
   }
+
+  /** A region the user chose stays selected when a new build arrives. */
+  function pick(i) { Object.assign(state, {region: i, picked: true, shown: 12}); render(); $('region-' + i).focus({preventScroll: true}); }
 
   function change(row) { const i = state.region; return state.result.single ? row.after[i] : row.after[i] - row.before[i]; }
 
@@ -819,9 +895,12 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     let head;
     if (result.single) head = r.name + ' uses ' + num(r.after) + ' B';
     else head = r.delta ? r.name + ' ' + (r.delta > 0 ? 'grew' : 'shrank') + ' by ' + num(Math.abs(r.delta)) + ' B' : r.name + ' did not change';
-    if (r.over) out.push(`It is ${num(r.over)} B over the ${num(r.length)} B available, the same number the linker prints in “region ${r.name} overflowed by ${r.over} bytes”.`);
+    if (r.byLoad) out.push(`It is ${num(r.over)} B over the ${num(r.length)} B available: the stored copy of ${r.byLoad} does not fit. ld prints “region ${r.name} overflowed by ${r.over} bytes” if the linker script places it with AT> ${r.name}. With AT(address) the link passes without an error.`);
+    else if (r.over) out.push(`It is ${num(r.over)} B over the ${num(r.length)} B available, the same number the linker prints in “region ${r.name} overflowed by ${r.over} bytes”.`);
     const total = result.single ? r.after : r.delta;
-    const rows = result.rows.filter(x => x.type === 'input' && change(x) > 0).sort((a, b) => change(b) - change(a));
+    const reserved = x => x.type === 'reserve' || (/heap|stack/i.test(x.section) && /^\.(?:heap|stack)/i.test(x.name)), held = result.rows.reduce((n, x) => reserved(x) ? n + change(x) : n, 0);
+    if (result.single && held >= total * 0.25) out.push(`${num(held)} B of it is what the linker script reserves for the heap and the stack.`);
+    const rows = result.rows.filter(x => x.type === 'input' && !reserved(x) && change(x) > 0).sort((a, b) => change(b) - change(a));
     const mine = rows.find(x => !x.library && x.name !== 'string literals');
     if (top && total > 0 && top.bytes >= total * 0.25) {
       const from = top.file ? `from a reference in ${top.file}` : 'from a -u option or the linker script';
@@ -837,7 +916,7 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       const other = result.regions.filter((q, i) => i !== state.region && q.delta);
       out.push(other.length ? 'Other regions changed: ' + other.map(q => `${q.name} ${signed(q.delta)} B`).join(', ') + '.' : 'Every region uses exactly the same number of bytes in both maps.');
     }
-    return {head, text: out.join(' '), causes};
+    return {head, out, causes};
   }
 
   function regionCards() {
@@ -848,8 +927,8 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       const bar = el('span', {class: 'bar', 'aria-hidden': 'true'}), limit = r.length && r.after > r.length ? r.length : Infinity;
       const part = (name, from, to) => { if (to > from) { const i = el('i', {class: name}); i.style.width = (to - from) / scale * 100 + '%'; bar.append(i); } };
       part('kept', 0, Math.min(low, limit)); part((r.delta || 0) > 0 ? 'grown' : 'saved', Math.min(low, limit), Math.min(high, limit)); part('over', limit, high);
-      const pct = r.length ? (r.after / r.length * 100).toFixed(r.after / r.length < 0.1 ? 1 : 0) + '% of ' + size(r.length) : 'no size in the map';
-      return el('button', {type: 'button', class: 'region', role: 'tab', id: 'region-' + i, 'aria-selected': String(i === state.region), 'aria-controls': 'detail', tabindex: i === state.region ? '0' : '-1', onclick: () => { state.region = i; state.shown = 12; render(); $('region-' + i).focus({preventScroll: true}); }},
+      const pct = r.length ? (r.after / r.length * 100).toFixed(r.after / r.length < 0.1 ? 1 : 0) + '% of ' + size(r.length) : result.after.family ? 'part size not in the map' : 'no size in the map';
+      return el('button', {type: 'button', class: 'region', role: 'tab', id: 'region-' + i, 'aria-selected': String(i === state.region), 'aria-controls': 'detail', tabindex: i === state.region ? '0' : '-1', onclick: () => pick(i)},
         el('span', {class: 'rname', text: r.name}),
         el('span', {class: 'rdelta' + (r.over ? ' bad' : ''), text: r.over ? num(r.over) + ' B over' : result.single ? num(r.after) + ' B' : r.delta ? signed(r.delta) + ' B' : 'no change'}),
         bar,
@@ -857,7 +936,18 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     });
   }
 
-  const SPECIAL = {padding: 'Added by the linker to align the next input.', holes: 'Unused bytes before or between output sections. They count because the next section starts after them.', reserve: 'Reserved by the linker script, not measured use.', linker: 'Placed by the linker or the script without a named input.', overlap: 'Sections that share addresses, such as overlays.'};
+  const SPECIAL = {padding: 'Added by the linker to align the next input.', holes: 'Unused bytes before or between output sections. They count because the next section starts after them.', reserve: 'Reserved by the linker script, not measured use.', shared: 'Skipped by the linker script, because another region already uses this part.', elfonly: 'It has addresses, but it is not written to Flash.', linker: 'Placed by the linker or the script without a named input.', overlap: 'Sections that share addresses, such as overlays.'};
+
+  /** The identifier to look for in the source, for a symbol of the project itself. */
+  function identifier(row) {
+    if (row.type !== 'input' || row.library || !row.exact || state.by !== 'symbol' || /^crt\w*\.o$/.test(row.object)) return null;
+    const m = /(?:^|::)(~?[A-Za-z_$][\w$]*)(?:\(.*\)(?: const)?)?$/.exec(row.name);
+    return m ? m[1] : null;
+  }
+  function label(row) {
+    const name = host.find && identifier(row);
+    return name ? el('button', {type: 'button', class: 'what link', title: row.name + '\nFind in the source', text: tidy(row.name), onclick: () => host.find(name)}) : el('span', {class: 'what', title: row.name, text: tidy(row.name)});
+  }
 
   function listing() {
     const {result} = state, rows = R.group(result, state.by), words = state.filter.toLowerCase().split(/\s+/).filter(Boolean);
@@ -880,7 +970,7 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
       return el('tr', {}, el('td', {class: 'n', text: result.single ? num(d) : signed(d)}),
         el('td', {class: 'n wide', text: result.single ? (result.regions[i].after ? (d / result.regions[i].after * 100).toFixed(1) + '%' : '') : num(x.before[i])}),
         result.single ? null : el('td', {class: 'n wide', text: num(x.after[i])}),
-        el('th', {scope: 'row'}, el('span', {class: 'what', title: x.name, text: tidy(x.name)}), ' ', tags, el('span', {class: 'meter-line'}, meter), lines.map(t => el('span', {class: 'line', text: t}))));
+        el('th', {scope: 'row'}, label(x), ' ', tags, el('span', {class: 'meter-line'}, meter), lines.map(t => el('span', {class: 'line', text: t}))));
     }));
     const left = found.length - Math.min(found.length, state.shown);
     $('more').hidden = !left; $('more').textContent = left > 100 ? `Show 100 more of ${num(left)}` : `Show the other ${num(left)}`;
@@ -890,9 +980,9 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
 
   function render() {
     const {result} = state, v = verdict(), r = result.regions[state.region];
-    $('source').textContent = state.example ? 'Example: ' + window.MAP_EXAMPLES[state.example].title : result.single ? 'One map: ' + (state.after || state.before).name : state.before.name + ' → ' + state.after.name;
+    $('source').textContent = host.source(state);
     $('headline').textContent = v.head; $('headline').classList.toggle('bad', Boolean(r.over));
-    $('story').textContent = v.text;
+    $('story').replaceChildren(...(r.byLoad && host.guide ? [v.out.shift(), ' ', host.guide('How to fix the script'), '. '] : []), v.out.join(' '));
     $('regions').replaceChildren(...regionCards());
     $('detail').setAttribute('aria-labelledby', 'region-' + state.region);
     const list = v.causes.slice(0, 4);
@@ -905,21 +995,126 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     const advice = R.hints(result, state.region);
     $('advice').hidden = !advice.length;
     $('advice-list').replaceChildren(...advice.map(h => el('li', {}, el('b', {text: `${tidy(h.title)}: ${num(h.bytes)} B${h.reached ? ' first reached through it' : ''}. `}), withCode(h.text))));
-    $('about').textContent = state.example ? window.MAP_EXAMPLES[state.example].about : ''; $('about').hidden = !state.example;
+    $('about').textContent = state.about; $('about').hidden = !state.about;
     const notes = [];
     for (const c of result.costly) notes.push(`${c.name} is a ${num(c.size)} B section in ${c.run}, and the map shows the linker also storing ${num(c.size)} B for it in ${c.load}. If it holds no initial values, a NOLOAD section or an input section named .bss.* avoids that.`);
     if (r.holes >= 1024) { const g = [...r.gaps].sort((a, b) => b.size - a.size)[0]; notes.push(`${r.name} contains ${num(r.holes)} B of gaps. The largest is ${num(g.size)} B before ${g.before}. The used size runs from the start of the region to the last occupied byte.`); }
+    if (r.spare) notes.push(`${r.spare.stack ? `The stack sits at the end of ${r.name}, with ${num(r.spare.size)} B free below it.` : `The linker script gives the remaining ${num(r.spare.size)} B of ${r.name} to ${r.spare.section}.`} That space is not counted here. In ld's own table it can make ${r.name} look full in every build.`);
+    if (result.after.uncounted.length) notes.push(`The linker script gives ${result.after.uncounted.map(s => `${s.name} (${num(s.size)} B)`).join(' and ')} addresses only. ld does not count them, and they are not in the totals here either.`);
+    if (result.after.family) notes.push('This map was linked with the limits of a whole AVR family, so it does not say how much Flash and RAM your part has. The I/O registers below the first variable are not counted.');
     if (result.after.synthetic) notes.push('This map has no MEMORY table, so neighbouring sections are grouped by address and there is no size limit to compare with.');
     if (!result.single && result.regions.some(q => q.missing)) notes.push('The two maps do not have the same memory regions: ' + result.regions.filter(q => q.missing).map(q => q.name + ' is missing ' + (q.missing === 'before' ? 'before' : 'after')).join(', ') + '.');
     $('notes').replaceChildren(...notes.map(t => el('li', {text: t}))); $('notes').hidden = !notes.length;
-    listing(); limit();
+    listing();
+    if (host.rendered) host.rendered();
+  }
+
+  /* ---------- export ---------- */
+  const cell = t => String(t).replace(/\|/g, '\\|').replace(/[\r\n`]/g, ' ');
+  function markdown() {
+    const {result} = state, r = result.regions[state.region], rows = R.group(result, state.by).filter(change).sort((a, b) => Math.abs(change(b)) - Math.abs(change(a))).slice(0, 10), causes = R.causes(result, state.region).slice(0, 3);
+    const out = [result.single ? '### Firmware memory use' : '### Firmware size change', ''];
+    if (result.single) out.push('| Region | Used | Size | Free |', '|---|---:|---:|---:|', ...result.regions.map(q => `| ${cell(q.name)} | ${num(q.after)} | ${q.length ? num(q.length) : ''} | ${q.length ? num(q.length - q.after) : ''} |`));
+    else out.push('| Region | Before | After | Change | Free |', '|---|---:|---:|---:|---:|', ...result.regions.map(q => `| ${cell(q.name)} | ${num(q.before)} | ${num(q.after)} | ${q.delta ? '**' + signed(q.delta) + '**' : '0'} | ${q.length ? num(q.length - q.after) : ''} |`));
+    if (rows.length) out.push('', `Largest ${result.single ? 'items' : 'changes'} in ${cell(r.name)}, bytes:`, '', `| ${result.single ? 'Bytes' : 'Change'} | What | Where |`, '|---:|---|---|', ...rows.map(x => `| ${result.single ? num(change(x)) : signed(change(x))} | ${cell(tidy(x.name))} | ${cell(where(x) || '')} |`));
+    const advice = R.hints(result, state.region);
+    if (causes.length) out.push('', `${result.single ? 'Library' : 'New library'} code, by first reference:`, '', ...causes.map(c => `- ${num(c.bytes)} B from ${cell(reason(c))} (${c.members} library object${c.members === 1 ? '' : 's'})`));
+    if (advice.length) out.push('', 'Worth checking:', '', ...advice.map(h => `- ${cell(tidy(h.title))}: ${num(h.bytes)} B${h.reached ? ' first reached through it' : ''}. ${cell(h.text)}`));
+    out.push('', `_Read from the linker map${result.single ? '' : 's'} with ${host.credit}_`);
+    return out.join('\n') + '\n';
+  }
+  function csv() {
+    const {result} = state, q = v => { let t = String(v ?? ''); if (/^[=+\-@\t]/.test(t) && !/^-?\d+$/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const lines = [['region', 'name', 'object', 'library', 'section', ...(result.single ? ['bytes'] : ['before', 'after', 'change']), 'first pulled in by'].join(',')];
+    result.regions.forEach((r, i) => { for (const x of result.rows) { const a = x.before[i], b = x.after[i]; if (!a && !b) continue; lines.push([r.name, x.name, x.object, x.library, x.afterSection || x.beforeSection || x.section, ...(result.single ? [b] : [a, b, b - a]), x.cause && !x.cause.option ? reason(x.cause) : ''].map(q).join(',')); } });
+    return lines.join('\n') + '\n';
+  }
+  /* ---------- events ---------- */
+  for (const b of document.querySelectorAll('[data-by]')) b.addEventListener('click', () => { state.by = b.dataset.by; state.shown = 12; render(); });
+  $('filter').addEventListener('input', () => { state.filter = $('filter').value; state.shown = 12; listing(); });
+  $('more').addEventListener('click', () => { state.shown += 100; listing(); });
+  $('regions').addEventListener('keydown', e => {
+    const n = state.result.regions.length, to = {ArrowRight: state.region + 1, ArrowDown: state.region + 1, ArrowLeft: state.region - 1, ArrowUp: state.region - 1, Home: 0, End: n - 1}[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); pick((to + n) % n);
+  });
+  return {state, show, render, markdown, csv, tidy, num, signed};
+};
+'use strict';
+/*
+ * Page logic: files in, one result out. Everything happens in this tab: the files are read with
+ * the File API, and the page's own security policy blocks network requests.
+ * report.js draws the result.
+ */
+(() => {
+  const R = window.MapReader, $ = id => document.getElementById(id);
+  const PAGE = 'https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html';
+  const files = {before: null, after: null}, limits = new Map();
+  let shown = null; // id of the example on screen
+  const report = window.MapReport({
+    credit: PAGE, rendered: limit,
+    guide: text => Object.assign(document.createElement('a'), {href: new URL('flash-overflow-not-reported.html', PAGE).href, textContent: text}),
+    source: s => shown ? 'Example: ' + window.MAP_EXAMPLES[shown].title : s.result.single ? 'One map: ' + s.after.name : s.before.name + ' → ' + s.after.name
+  });
+  const {state, num} = report;
+
+  /* ---------- input ---------- */
+  async function read(file) {
+    if (file.size > 400 * 1048576) throw new R.MapError('large', 'This file is larger than 400 MB. A GNU ld map is normally far smaller.');
+    return {name: file.name, time: file.lastModified, map: R.parseMap(await file.text())};
+  }
+  async function take(chosen, slot) {
+    const list = [...chosen].slice(0, 2);
+    if (!list.length) return;
+    busy(true);
+    // Let the browser paint the message before a large file blocks the thread.
+    await new Promise(r => setTimeout(r, 30));
+    try {
+      if (list.length === 2) {
+        [files.before, files.after] = [await read(list[0]), await read(list[1])].sort((x, y) => x.time - y.time);
+        note('The older file was taken as Before. Use Swap if that is the wrong way round.');
+      } else {
+        const one = await read(list[0]);
+        if (shown) files.before = files.after = null;
+        files[slot] = one; note('');
+      }
+      shown = null; limits.clear(); show();
+      if (state.result) $('results').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    } catch (error) {
+      note(list.map(f => f.name).join(', ') + ': ' + (error instanceof R.MapError ? error.message : 'This file could not be read as a GNU ld map.'), true);
+      if (!(error instanceof R.MapError)) console.error(error);
+    } finally { busy(false); }
+  }
+  function busy(on) { document.body.classList.toggle('busy', on); }
+  function note(text, bad) { const n = $('note'); n.textContent = text; n.classList.toggle('bad', Boolean(bad)); }
+
+  function example(id) {
+    const e = window.MAP_EXAMPLES[id];
+    if (!e) return;
+    files.before = {name: e.names[0], map: R.parseMap(e.maps[0])};
+    files.after = {name: e.names[1], map: R.parseMap(e.maps[1])};
+    shown = id; state.by = 'symbol'; limits.clear(); note(''); show();
+  }
+
+  function show() {
+    const {before, after} = files;
+    for (const slot of ['before', 'after']) {
+      const mine = files[slot] && !shown;
+      $('name-' + slot).textContent = mine ? files[slot].name : '';
+      $('drop-' + slot).classList.toggle('filled', Boolean(mine));
+    }
+    $('swap').hidden = !(before && after && !shown);
+    $('clear').hidden = !(before || after) || Boolean(shown);
+    for (const b of document.querySelectorAll('[data-example]')) b.setAttribute('aria-pressed', String(b.dataset.example === shown));
+    report.show(before && after ? before : null, after || before, {about: shown ? window.MAP_EXAMPLES[shown].about : ''});
   }
 
   /* ---------- limits and hand-over to a repeatable check ---------- */
-  function limitOf(r) { if (!state.limits.has(r.name)) state.limits.set(r.name, 4096); return state.limits.get(r.name); }
+  function limitOf(r) { if (!limits.has(r.name)) limits.set(r.name, 4096); return limits.get(r.name); }
   function limit() {
     const {result} = state, r = result.regions[state.region];
-    $('guard').hidden = result.single || result.after.synthetic;
+    // Offer the repeatable check only for maps that it reads.
+    $('guard').hidden = result.single || !result.before.checkable || !result.after.checkable;
     if ($('guard').hidden) return;
     const input = $('limit'), value = limitOf(r);
     if (document.activeElement !== input) input.value = value;
@@ -931,7 +1126,7 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
   }
   /** Input files for "fw-memguard init". Totals default to the whole region; the user can lower them. */
   function setup() {
-    const regions = state.result.regions.filter(r => r.length && (r.after || r.before)), after = (state.after || state.before).map;
+    const regions = state.result.regions.filter(r => r.length && (r.after || r.before)), after = state.after.map;
     const ram = r => { const found = after.regions.find(q => q.name === r.name), attr = found ? found.attributes : ''; return /w/i.test(attr.split('!')[0]) || after.sections.some(s => s.loaded && s.runIn && s.runIn.some(i => after.regions[i].name === r.name)); };
     // Overlapping regions describe the same bytes twice; keep the smallest one that holds them.
     const kept = regions.filter(r => !regions.some(q => q !== r && q.origin >= r.origin && q.origin + q.length <= r.origin + r.length && (q.length < r.length)));
@@ -950,34 +1145,14 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
     ].join('\n');
   }
 
-  /* ---------- export ---------- */
-  const cell = t => String(t).replace(/\|/g, '\\|').replace(/[\r\n`]/g, ' ');
-  function markdown() {
-    const {result} = state, r = result.regions[state.region], rows = R.group(result, state.by).filter(change).sort((a, b) => Math.abs(change(b)) - Math.abs(change(a))).slice(0, 10), causes = R.causes(result, state.region).slice(0, 3);
-    const out = [result.single ? '### Firmware memory use' : '### Firmware size change', ''];
-    if (result.single) out.push('| Region | Used | Size | Free |', '|---|---:|---:|---:|', ...result.regions.map(q => `| ${cell(q.name)} | ${num(q.after)} | ${q.length ? num(q.length) : ''} | ${q.length ? num(q.length - q.after) : ''} |`));
-    else out.push('| Region | Before | After | Change | Free |', '|---|---:|---:|---:|---:|', ...result.regions.map(q => `| ${cell(q.name)} | ${num(q.before)} | ${num(q.after)} | ${q.delta ? '**' + signed(q.delta) + '**' : '0'} | ${q.length ? num(q.length - q.after) : ''} |`));
-    if (rows.length) out.push('', `Largest ${result.single ? 'items' : 'changes'} in ${cell(r.name)}, bytes:`, '', `| ${result.single ? 'Bytes' : 'Change'} | What | Where |`, '|---:|---|---|', ...rows.map(x => `| ${result.single ? num(change(x)) : signed(change(x))} | ${cell(tidy(x.name))} | ${cell(where(x) || '')} |`));
-    const advice = R.hints(result, state.region);
-    if (causes.length) out.push('', `${result.single ? 'Library' : 'New library'} code, by first reference:`, '', ...causes.map(c => `- ${num(c.bytes)} B from ${cell(reason(c))} (${c.members} library object${c.members === 1 ? '' : 's'})`));
-    if (advice.length) out.push('', 'Worth checking:', '', ...advice.map(h => `- ${cell(tidy(h.title))}: ${num(h.bytes)} B${h.reached ? ' first reached through it' : ''}. ${cell(h.text)}`));
-    out.push('', `_Read from the linker map${result.single ? '' : 's'} with ${PAGE}_`);
-    return out.join('\n') + '\n';
-  }
-  function csv() {
-    const {result} = state, q = v => { let t = String(v ?? ''); if (/^[=+\-@\t]/.test(t) && !/^-?\d+$/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-    const lines = [['region', 'name', 'object', 'library', 'section', ...(result.single ? ['bytes'] : ['before', 'after', 'change']), 'first pulled in by'].join(',')];
-    result.regions.forEach((r, i) => { for (const x of result.rows) { const a = x.before[i], b = x.after[i]; if (!a && !b) continue; lines.push([r.name, x.name, x.object, x.library, x.afterSection || x.beforeSection || x.section, ...(result.single ? [b] : [a, b, b - a]), x.cause && !x.cause.option ? reason(x.cause) : ''].map(q).join(',')); } });
-    return lines.join('\n') + '\n';
-  }
   function save(name, type, text) {
-    const url = URL.createObjectURL(new Blob([text], {type})), a = el('a', {href: url, download: name});
+    const url = URL.createObjectURL(new Blob([text], {type})), a = Object.assign(document.createElement('a'), {href: url, download: name});
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
   async function copy(text, button) {
     const old = button.textContent;
     try { await navigator.clipboard.writeText(text); } catch {
-      const box = el('textarea', {class: 'offscreen', 'aria-hidden': 'true'}); box.value = text; document.body.append(box); box.select();
+      const box = Object.assign(document.createElement('textarea'), {className: 'offscreen', value: text}); box.setAttribute('aria-hidden', 'true'); document.body.append(box); box.select();
       const ok = document.execCommand('copy'); box.remove();
       if (!ok) { button.textContent = 'Copy failed'; setTimeout(() => { button.textContent = old; }, 2000); return; }
     }
@@ -994,27 +1169,19 @@ window.MAP_EXAMPLES = JSON.parse(document.getElementById('examples').textContent
   }
   // A file dropped beside the boxes should not replace the page.
   addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-  addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); take(e.dataTransfer.files, state.before && !state.after && !state.example ? 'after' : state.after && !state.before && !state.example ? 'before' : 'after'); });
-  $('swap').addEventListener('click', () => { [state.before, state.after] = [state.after, state.before]; state.region = -1; note(''); show(); });
-  $('clear').addEventListener('click', () => { state.before = state.after = null; note(''); show(); });
+  addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); take(e.dataTransfer.files, files.before && !files.after && !shown ? 'after' : files.after && !files.before && !shown ? 'before' : 'after'); });
+  $('swap').addEventListener('click', () => { [files.before, files.after] = [files.after, files.before]; note(''); show(); });
+  $('clear').addEventListener('click', () => { files.before = files.after = null; note(''); show(); });
   for (const b of document.querySelectorAll('[data-example]')) b.addEventListener('click', () => { example(b.dataset.example); history.replaceState(null, '', '#' + b.dataset.example); });
-  for (const b of document.querySelectorAll('[data-by]')) b.addEventListener('click', () => { state.by = b.dataset.by; state.shown = 12; render(); });
-  $('filter').addEventListener('input', () => { state.filter = $('filter').value; state.shown = 12; listing(); });
-  $('more').addEventListener('click', () => { state.shown += 100; listing(); });
-  $('regions').addEventListener('keydown', e => {
-    const n = state.result.regions.length, to = {ArrowRight: state.region + 1, ArrowDown: state.region + 1, ArrowLeft: state.region - 1, ArrowUp: state.region - 1, Home: 0, End: n - 1}[e.key];
-    if (to === undefined) return;
-    e.preventDefault(); state.region = (to + n) % n; state.shown = 12; render(); $('region-' + state.region).focus();
-  });
-  $('limit').addEventListener('input', () => { const v = $('limit').valueAsNumber; if (Number.isSafeInteger(v) && v >= 0) { state.limits.set(state.result.regions[state.region].name, v); limit(); } });
-  $('copy').addEventListener('click', e => copy(markdown(), e.currentTarget));
-  $('csv').addEventListener('click', () => save('map-compare.csv', 'text/csv', csv()));
+  $('limit').addEventListener('input', () => { const v = $('limit').valueAsNumber; if (Number.isSafeInteger(v) && v >= 0) { limits.set(state.result.regions[state.region].name, v); limit(); } });
+  $('copy').addEventListener('click', e => copy(report.markdown(), e.currentTarget));
+  $('csv').addEventListener('click', () => save('map-compare.csv', 'text/csv', report.csv()));
   $('copy-setup').addEventListener('click', e => copy(setup(), e.currentTarget));
 
   const asked = () => { const id = location.hash.slice(1); return window.MAP_EXAMPLES[id] ? id : null; };
   addEventListener('hashchange', () => { if (asked()) example(asked()); });
   document.documentElement.classList.add('ready');
   example(asked() || Object.keys(window.MAP_EXAMPLES)[0]);
-  window.mapPage = {state, markdown, csv, setup, tidy};
+  window.mapPage = {state, setup, markdown: report.markdown, csv: report.csv, tidy: report.tidy};
 })();</script>
 </body></html>

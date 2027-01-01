@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GNU ld reports too little Flash: why .data is missing</title><meta name="description" content="With .data : AT (address) in the linker script, GNU ld leaves .data out of --print-memory-usage and passes a link that does not fit. How to check your script, and two tested fixes.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="The linker says 90%. The firmware does not fit."><meta property="og:description" content="With .data : AT (address) in the linker script, GNU ld leaves .data out of --print-memory-usage and passes a link that does not fit. How to check your script, and two tested fixes.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/unreported-overflow.png"><meta property="og:image:alt" content="The linker reports 90.23% Flash use for an image of 4,720 B in a part with 4,096 B">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"The linker says 90%. The firmware does not fit.","description":"With .data : AT (address) in the linker script, GNU ld leaves .data out of --print-memory-usage and passes a link that does not fit. How to check your script, and two tested fixes.","url":"https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html","mainEntityOfPage":"https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","image":["https://itainover-create.github.io/fw-mem-guard/media/unreported-overflow.png"],"author":{"@type":"Organization","name":"FW Mem Guard","url":"https://itainover-create.github.io/fw-mem-guard/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FW Mem Guard","item":"https://itainover-create.github.io/fw-mem-guard/"},{"@type":"ListItem","position":2,"name":"Overflow without an error","item":"https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html"}]}]}</script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="linker-map-viewer.html">Map viewer</a><a href="index.html#labs">Labs</a><a href="github-action-memory-budget.html">CI proof</a><a href="SUPPORTED_INPUTS.html">Compatibility</a><a href="https://marketplace.visualstudio.com/items?itemName=fwmemguard.fw-mem-guard" class="install">Install in VS Code</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><p class="tag">GNU ld · Arm GCC 15.3, 14.3 and 12.2</p><h1>The linker says 90%.<br><em>The firmware does not fit.</em></h1><p class="lede">If the linker script places <code>.data</code> with <code>AT(address)</code>, GNU ld does not count its starting values in Flash and does not check that they fit. The link passes without a warning.</p><div class="actions"><a href="#check" class="btn">Check your script</a><a href="linker-map-viewer.html">Open a map file</a></div></div></div>
+<article class="wrap story">
+<h2 id="symptom">What it looks like</h2>
+<p>This small program has 3,696 B of code and constants. Its initialized variables need another 1,024 B of Flash for their starting values. The part has 4,096 B.</p>
+<pre tabindex="0"><code>Memory region         Used Size  Region Size  %age Used
+           FLASH:        3696 B         4 KB     90.23%</code></pre>
+<p>The link succeeds. The binary made from it has 4,720 B, so the last 624 B have no place in the part.</p>
+<h2 id="why">Why the linker does not notice</h2>
+<p>The starting values of <code>.data</code> are stored in Flash, and the startup code copies them to RAM. Many linker scripts give their place in Flash as an address:</p>
+<pre tabindex="0"><code>__etext = ALIGN(4);
+.data : AT (__etext)
+{
+  ...
+} &gt; RAM</code></pre>
+<p>GNU ld stores the bytes at that address, but it does not connect the address with a memory region. The copy is missing from the FLASH line of <code>--print-memory-usage</code>, and nothing checks where it ends. The error <code>region FLASH overflowed</code> appears only when the code and constants alone are too large.</p>
+<h2 id="check">Check your project</h2>
+<p><strong>Search the linker script.</strong></p>
+<pre tabindex="0"><code>grep -nE "(^|[^A-Z_])AT ?\(" *.ld</code></pre>
+<p>If the line that opens <code>.data</code> is in the result, its copy is not counted. <code>&gt; RAM AT&gt; FLASH</code> at the end of the section is the counted form.</p>
+<p><strong>Or compare two numbers.</strong> Run <code>arm-none-eabi-size firmware.elf</code>. The Flash use is about <code>text + data</code>. If the linker's FLASH line is close to <code>text</code> alone, <code>.data</code> is missing from it.</p>
+<p><strong>Or open the map file</strong> in the <a href="linker-map-viewer.html">map viewer</a>. It counts the stored copy and says when it does not fit. The file stays on your computer.</p>
+<h2 id="scripts">Scripts that have this line</h2>
+<ul><li>Arm's CMSIS 5 template <code>gcc_arm.ld</code>, <a href="https://github.com/ARM-software/CMSIS_5/blob/5.9.0/Device/ARM/ARMCM3/Source/GCC/gcc_arm.ld#L188">up to version 5.9.0</a>. Arm's <a href="https://github.com/ARM-software/Cortex_DFP/blob/main/Device/ARMCM3/Config/ARMCM3_gcc.ld">newer template</a> uses <code>AT&nbsp;&gt;&nbsp;FLASH</code>, but a project that started from the old one still has the old line.</li><li>The Arduino cores for SAMD boards (1.8.14), Adafruit nRF52 (1.7.0), the Nano 33 BLE (mbed_nano 4.6.0) and the Teensy LC (1.62.0).</li><li>Nordic's nRF5 SDK 12.2, according to <a href="https://devzone.nordicsemi.com/f/nordic-q-a/19417/bug-in-nrf52_common-ld/75351">a report in Nordic's forum</a> that describes the same failure.</li></ul>
+<p>The scripts that come with STM32CubeIDE 2.2.0 use <code>AT&gt; FLASH</code> and are not affected.</p>
+<h2 id="arduino">A real example: Arduino MKR Zero</h2>
+<p>A sketch with 229,000 B of constants and 20,000 B of initialized variables builds without an error:</p>
+<pre tabindex="0"><code>           FLASH:      240256 B       248 KB     94.61%
+Sketch uses 260400 bytes (99%) of program storage space. Maximum is 262144 bytes.</code></pre>
+<p>The second line is Arduino's own check. It counts every byte but compares with the whole Flash of the chip. The first 8 KB belong to the bootloader, so the sketch can use 253,952 B and is 6,448 B too large. The linker has the right limit and the wrong total. Neither of them stops the build.</p>
+<p>On a Feather nRF52840 the linker let a similar sketch pass too, but there Arduino's check has the right limit and stopped it.</p>
+<h2 id="fix">Fix the script</h2>
+<p>Give the copy to the region. The startup code reads <code>__etext</code>, so let that symbol follow the section:</p>
+<pre tabindex="0"><code>-  __etext = ALIGN (4);
++  __etext = LOADADDR(.data);
+
+-  .data : AT (__etext)
++  .data :
+   {
+     ...
+-  } &gt; RAM
++  } &gt; RAM AT &gt; FLASH</code></pre>
+<p>The linker now counts 4,720 B and stops with <code>region FLASH overflowed by 624 bytes</code>. A smaller version of the program, which fits, gives the same binary as before, byte for byte. The same change in the CMSIS 5.9.0 template had the same result.</p>
+<p>If you cannot change the section, add a check as the last line inside <code>SECTIONS</code>:</p>
+<pre tabindex="0"><code>ASSERT(LOADADDR(.data) + SIZEOF(.data) &lt;= ORIGIN(FLASH) + LENGTH(FLASH),
+       "region FLASH overflowed with .data")</code></pre>
+<p>The build then stops, but the memory table still shows 90.23%. Do the same for every other section that is stored by address, such as a second data section or code that runs from RAM.</p>
+<h2 id="repeat">Repeat it on your toolchain</h2>
+<pre tabindex="0"><code>git clone https://github.com/itainover-create/fw-mem-guard-labs
+cd fw-mem-guard-labs/unreported-overflow
+./run.sh /path/to/bin/arm-none-eabi-</code></pre>
+<p>The <a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/unreported-overflow">folder</a> contains the program, the three linker scripts, the Arduino sketch and the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/unreported-overflow/expected-output.txt">expected output</a>. Arm GNU 15.3, the GCC 14.3 of STM32CubeIDE and Debian's GCC 12.2 package gave the same numbers.</p>
+<section class="next"><h2>Does it fit after all?</h2><p>Open the map to see how much Flash is really left and what fills it. If the linker now stops with an error, compare the failed map with the last good one.</p><a class="btn" href="linker-map-viewer.html">Open my map file</a><p><a href="region-flash-overflowed.html">region FLASH overflowed by N bytes</a> · <a href="flash-cost-of-one-line.html">What one line costs in Flash</a></p></section>
+</article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a>
+<nav aria-label="Resources"><a href="linker-map-viewer.html">Map viewer</a><a href="region-flash-overflowed.html">Flash overflow</a><a href="flash-overflow-not-reported.html">Unreported overflow</a><a href="flash-cost-of-one-line.html">Flash costs</a><a href="FIRMWARE_MEMORY_BUDGETS.html">Read a MAP file</a><a href="TRY_IT.html">Three code reviews</a><a href="CI_SETUP.html">CI setup</a><a href="SUPPORT.html">Support</a><a href="PRIVACY.html">Privacy</a><a href="LICENSE.txt">License terms</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav>
+<p>STM32 and STM32CubeIDE are trademarks of STMicroelectronics. FW Mem Guard is an independent project. Corrections and measurements from other toolchains: <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>.</p></div></footer></body></html>
