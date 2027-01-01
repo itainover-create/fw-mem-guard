@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'sha256-VX7TLzE3C6pUJnLuB+pqbRnXWJUExcYeup+ZunBboBw='; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Linker Map Viewer for VS Code and its 20 GNU ld script checks</title>
+<meta name="description" content="A guide to all 20 linker script checks in the Linker Map Viewer extension for VS Code, with Arm GCC examples and corrections.">
+<link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23081e29'/%3E%3Cpath stroke='%2369efd1' stroke-width='4' d='M6 9h9M6 16h20M6 23h13'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b2530">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="Linker Map Viewer for VS Code"><meta property="og:description" content="22 mistakes that GNU ld lets pass, each one reproduced and fixed. See the checks in VS Code.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/linker-script-checker.png"><meta property="og:image:alt" content="A line of a linker script without KEEP, and the corrected line below it"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Linker Map Viewer for VS Code and its 20 GNU ld script checks","description":"A guide to all 20 linker script checks in the Linker Map Viewer extension for VS Code, with Arm GCC examples and corrections.","url":"https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html","mainEntityOfPage":"https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","image":["https://itainover-create.github.io/fw-mem-guard/media/linker-script-checker.png"],"author":{"@type":"Organization","name":"FW Mem Guard","url":"https://itainover-create.github.io/fw-mem-guard/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FW Mem Guard","item":"https://itainover-create.github.io/fw-mem-guard/"},{"@type":"ListItem","position":2,"name":"Linker script checker","item":"https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html"}]}]}</script>
+<style>:root{--ink:#0b2530;--night:#081e29;--teal:#076356;--mint:#69efd1;--gold:#ffbd76;--line:#c4d6d6;--sheet:#eff6f5;--mute:#405e68;--rust:#a33a00;--code:ui-monospace,"Cascadia Mono",Consolas,monospace;font:100%/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-block-start:1rem}
+body,h1,h2,h3,p,ol,ul,dl{margin:0}
+p,li,dd,h1,h2,h3,a,code,th{overflow-wrap:anywhere}
+a{color:var(--teal);text-underline-offset:.22em;text-decoration-thickness:.08em}
+a:hover{text-decoration-thickness:.15em}
+:focus-visible{outline:.2rem solid #994100;outline-offset:.2rem}
+.skip{position:absolute;background:#fff;padding:1rem;left:.5rem;top:-10rem;z-index:2}.skip:focus{top:.5rem}
+.wrap{width:min(100% - clamp(1.6rem,6vw,8rem),77rem);margin:auto}
+header,footer,.hero{background:var(--night);color:#f8fcfc}
+header{border-bottom:1px solid #28505c}
+.nav,.brand,nav,.row{display:flex;gap:.7rem 1.3rem;align-items:center;flex-wrap:wrap}
+.nav{justify-content:space-between;padding-block:.9rem}
+.brand{gap:.65rem;color:#fff;font-weight:780;font-size:1.18rem;letter-spacing:-.035em;text-decoration:none;flex-wrap:nowrap}
+header nav a{color:#d9e8eb;text-decoration:none;font-size:.94rem;font-weight:610}header nav a:hover{text-decoration:underline}
+header .install{border:1px solid #619a99;border-radius:.5rem;padding:.35rem .8rem}
+.hero a,footer a{color:var(--mint)}
+:is(header,footer,.hero) :focus-visible{outline-color:var(--gold)}
+.hero{background:linear-gradient(120deg,#09232e 35%,#103942);padding:clamp(1.3rem,3vw,2.4rem) 0 clamp(1.4rem,3vw,2.2rem)}
+h1,h2,h3{line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(1.9rem,4.2vw,3.1rem)}h1 em{color:var(--mint);font-style:normal}
+h2{font-size:clamp(1.5rem,2.8vw,2.15rem)}h3{font-size:1.15rem;letter-spacing:-.02em}
+.lede{font-size:clamp(1.03rem,1.5vw,1.17rem);color:#d4e8ea;max-width:86ch;margin-top:.7rem}
+.drops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-top:1.4rem}
+.drop{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .8rem;align-items:center;border:2px dashed #5d8c93;border-radius:.9rem;padding:1.05rem 1.2rem;background:#0a222d;cursor:pointer;min-width:0}
+.drop:hover,.drop.hot{border-color:var(--mint);background:#0d2d39}
+.drop.filled{border-style:solid;border-color:var(--mint)}
+.drop b{font-size:1.1rem}.drop .pick{grid-column:2;grid-row:1/3;border:1px solid var(--mint);border-radius:.5rem;padding:.45rem .8rem;color:var(--mint);font-weight:700;white-space:nowrap}.drop:hover .pick{background:var(--mint);color:var(--night)}.drop .fname{grid-column:1/-1}.drop span{color:#c1d9df;font-size:.95rem}.drop .fname{color:var(--mint);font-family:var(--code);font-size:.9rem;overflow-wrap:anywhere}.drop .fname:empty{display:none}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:0}
+.drop:focus-within{outline:.2rem solid var(--gold);outline-offset:.2rem}
+.privacy{margin-top:.9rem;color:#c1d9df;font-size:.95rem;max-width:75ch}
+button,.btn{display:inline-flex;align-items:center;min-height:2.5rem;padding:.5rem .9rem;border:1px solid var(--line);border-radius:.55rem;background:#fff;color:var(--ink);font:inherit;font-size:.95rem;font-weight:650;text-decoration:none;cursor:pointer;line-height:1.25;text-align:left}
+button:hover,.btn:hover{border-color:var(--teal);background:var(--sheet)}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.main{background:var(--teal);border-color:var(--teal);color:#fff}.btn.main:hover{background:#084d48}
+.hero button{background:transparent;border-color:#5d8c93;color:#f8fcfc}.hero button:hover{background:#12404c}.hero button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--night)}
+.samples{margin-top:1.1rem;gap:.5rem .6rem}.samples>span{color:#c1d9df;font-size:.95rem;margin-right:.2rem}
+#note{min-height:0;margin-top:.7rem;color:var(--mint);font-weight:600}#note:empty{display:none}#note.bad{color:var(--gold)}
+.busy{cursor:progress}.busy .drop{opacity:.6}
+#results{padding-block:clamp(1.4rem,3vw,2.4rem)}
+.eyebrow{font-family:var(--code);font-size:.86rem;color:var(--teal);font-weight:650}
+#headline{margin:.25rem 0 .35rem;font-size:clamp(1.6rem,3.4vw,2.5rem)}#headline.bad{color:var(--rust)}
+#story{max-width:78ch;font-size:1.08rem}#about{max-width:78ch;color:var(--mute);margin-top:.45rem}
+.regions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.6rem;margin:1.2rem 0}
+.region{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .6rem;padding:.75rem .9rem;align-items:baseline;border-radius:.7rem;background:#fff}
+.region[aria-selected=true]{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal);background:var(--sheet)}
+.rname{font-weight:760;overflow-wrap:anywhere}.rdelta{font-family:var(--code);font-weight:700;font-variant-numeric:tabular-nums}.rdelta.bad{color:var(--rust)}
+.bar{grid-column:1/-1;display:flex;height:.55rem;background:#dbe7e6;border-radius:.3rem;overflow:hidden}.bar i,.meter-line i{display:block;height:100%}
+.kept{background:#5c8f8b}.grown{background:#e08a2e}.over{background:#b3260b;border-left:3px solid var(--night)}.saved{background:repeating-linear-gradient(135deg,#9cc9bf 0 4px,#dff0ec 4px 8px)}
+.rsub{grid-column:1/-1;font-size:.87rem;font-weight:450;color:var(--mute);font-variant-numeric:tabular-nums}
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.8rem;margin-bottom:1.3rem}
+.box{border:1px solid var(--line);border-radius:.8rem;padding:1rem 1.15rem;background:var(--sheet);min-width:0}
+.box ul{list-style:none;padding:0;margin-top:.5rem}.box li{padding-block:.35rem}.box li+li{border-top:1px solid var(--line)}
+#cause-list b{font-family:var(--code);font-variant-numeric:tabular-nums}#cause-list small{display:block;color:var(--mute);font-size:.88rem}
+.tools{justify-content:space-between;margin-bottom:.6rem}.tools .row{gap:.4rem}
+input[type=search],input[type=number]{font:inherit;padding:.5rem .7rem;border:1px solid #96b2b5;border-radius:.5rem;color:var(--ink);background:#fff;min-width:0;width:100%}
+.find{flex:1 1 14rem;max-width:24rem}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;table-layout:fixed}
+thead th{font-size:.86rem;color:var(--mute);text-align:right;padding:.4rem .6rem;border-bottom:2px solid var(--line);font-weight:650}thead th:last-child{text-align:left}
+tbody td,tbody th{padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.n{text-align:right;font-family:var(--code);font-size:.94rem;white-space:nowrap}td.n:first-child{font-weight:700}
+.c1,.c2,.c3{width:6.6rem}
+tbody th{text-align:left;font-weight:600}.what{font-family:var(--code);font-size:.94rem}
+.line{display:block;font-weight:400;font-size:.88rem;color:var(--mute);line-height:1.45}
+.meter-line{display:block;height:.3rem;margin:.25rem 0 .15rem;max-width:26rem}.meter-line i{border-radius:.2rem}
+.chip{font:650 .74rem/1.4 system-ui,sans-serif;border-radius:.3rem;padding:.08rem .4rem;background:#fbe3c8;color:#6b3700;margin-left:.25rem;white-space:nowrap}.chip.gone{background:#d8ece7;color:#07493f}
+#count{color:var(--mute);font-size:.92rem;margin:.6rem 0}
+#notes{padding-left:1.2rem;margin-top:1.1rem;color:var(--mute);font-size:.95rem;max-width:80ch}#notes li+li{margin-top:.4rem}
+.guard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(1rem,3vw,2.2rem);margin-top:1.8rem;border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,2.6vw,1.7rem);background:var(--sheet)}
+.guard>*{min-width:0}.guard p{margin-top:.6rem}.guard label{display:block;font-weight:650;margin-top:.9rem;font-size:.95rem}.guard input{max-width:12rem;margin-top:.25rem}
+output{display:block;font-weight:750;margin-top:.6rem;color:var(--teal)}output[data-verdict=over]{color:var(--rust)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--night);color:#c8f7ee;border-radius:.7rem;padding:1rem;font:.86rem/1.5 var(--code);overflow:auto;margin:0}
+code{font-family:var(--code);font-size:.92em;background:#e1edeb;color:#0b393a;border-radius:.2rem;padding:.08em .25em}code.keep{white-space:nowrap}pre code{background:none;color:inherit;padding:0}.hero code{background:#17424e;color:#d9fff6}
+.guard .row{margin-top:.8rem}
+.guide{background:var(--sheet);border-top:1px solid var(--line);padding-block:clamp(2rem,5vw,3.6rem)}
+.guide.white{background:#fff}
+.guide h2{margin-bottom:.9rem}.guide p{max-width:72ch;margin-top:.7rem}.guide h3{margin-top:1.6rem}
+.guide ul{padding-left:1.2rem;max-width:72ch;margin-top:.7rem}.guide li+li{margin-top:.45rem}
+dl{display:grid;grid-template-columns:minmax(8rem,14rem) minmax(0,1fr);gap:.9rem 1.4rem;margin-top:1rem}dt{font-weight:720}dd{margin:0;max-width:72ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin-top:1.2rem}
+.cols .box{background:#fff}.cols h3{margin:0 0 .4rem}.cols p{margin:0 0 .6rem}
+footer{padding:2rem 0}footer p{color:#c1d9df;font-size:.94rem;margin-top:.8rem;max-width:75ch}footer nav{font-size:.96rem}
+.offscreen{position:fixed;left:-99rem;top:0}
+@media (max-width:46rem){.drops,.guard{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr);gap:.2rem}dd{margin-bottom:.8rem}.wide{display:none}.c1{width:5.9rem}tbody td,tbody th{padding-inline:.35rem}.find{max-width:none}header nav{gap:.4rem 1rem}}
+@media print{header,.hero,.guide,footer,.tools,.guard,#more{display:none}}
+.again{margin:1.25rem 0 0}
+.paste{display:block;width:100%;min-height:12rem;margin-top:1.2rem;padding:1rem 1.1rem;border:2px dashed #5d8c93;border-radius:.9rem;background:#0a222d;color:#c8f7ee;font:.9rem/1.5 var(--code);resize:vertical}
+.paste::placeholder{color:#8fb3ba;opacity:1}.paste:hover{border-color:var(--mint)}.paste:focus{border-style:solid;border-color:var(--mint);outline:.2rem solid var(--gold);outline-offset:.2rem}
+#headline{margin-bottom:.9rem}
+#found{list-style:none;padding:0;display:grid;gap:.7rem}#found>li{min-width:0}
+#found details{border:1px solid var(--line);border-radius:.9rem;background:#fff}#found details[open]{background:var(--sheet)}#found>li:first-child details{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+#found summary{padding:.9rem 1.15rem;cursor:pointer;border-radius:.9rem;overflow-wrap:anywhere}#found summary b{font-size:1.12rem}#found summary small{display:block;margin:.3rem 0 0 1.1rem;font-size:.95rem;color:var(--mute)}#found [open]>summary small{display:none}
+.step{display:inline-block;margin:0 .7rem .1rem 0;padding:.12rem .55rem;border-radius:.35rem;background:var(--teal);color:#fff;font-size:.84rem;font-weight:680;white-space:nowrap}.step.warn{background:#fbe3c8;color:#6b3700}
+.why{padding:0 1.15rem 1.15rem}.why>*{max-width:78ch}.why>*+*{margin-top:.75rem}.why ul,.why ol{padding-left:1.25rem}.why li+li{margin-top:.35rem}
+.why .facts{list-style:none;border-left:.28rem solid var(--teal);padding:.1rem 0 .1rem .9rem}
+.small{font-size:.93rem;color:var(--mute)}
+#notes{padding:0}#notes p+p{margin-top:.4rem}#unknown{margin-top:1rem}#unknown summary{cursor:pointer;font-weight:650}#unknown pre{margin-top:.6rem}
+#results>.wrap>.row{margin-top:1rem}
+.index{columns:3 18rem;column-gap:2rem;margin-top:1.2rem}.index div{break-inside:avoid;margin-bottom:1.3rem}.index h3{margin:0 0 .35rem;font-size:1rem}.index ul{list-style:none;padding:0;margin:0}.index li{margin:0;padding:.22rem 0;font:.84rem/1.4 var(--code)}
+.group{background:var(--sheet);border-top:1px solid var(--line);padding-block:clamp(2rem,5vw,3.6rem)}.group.white{background:#fff}
+.group h2+p{margin-top:.7rem}.group p,.group li{max-width:78ch}.msg{border-top:1px solid var(--line);margin-top:2rem;padding-top:1.6rem;scroll-margin-top:.5rem}.msg:target{border-top:.3rem solid var(--teal)}
+.msg h3{font:680 1.06rem/1.45 var(--code);letter-spacing:0;text-wrap:pretty}.msg h3+*,.msg .also+*{margin-top:.6rem}.msg>*+*{margin-top:.75rem}.msg ul,.msg ol{padding-left:1.25rem}.msg li+li{margin-top:.35rem}
+.here{text-decoration:none;padding:0 .3rem;opacity:.55}.here:hover,.here:focus{opacity:1}
+.also{font-size:.93rem;color:var(--mute)}
+:is(.group,.why) pre{max-width:min(100%,56rem)}
+.scroll{overflow-x:auto;max-width:56rem!important}.scroll table{table-layout:auto}.scroll thead th,.scroll thead th:last-child{text-align:left}.scroll td:first-child{min-width:12rem}
+@media print{.group{display:block}}
+.script{white-space:pre;overflow:auto;min-height:16rem;tab-size:4}
+.file{position:relative;display:inline-flex;align-items:center;overflow:hidden;min-height:2.5rem;padding:.5rem .9rem;border:1px solid #5d8c93;border-radius:.55rem;font-size:.95rem;font-weight:650;line-height:1.25;cursor:pointer}.file:hover{border-color:var(--mint)}.file:focus-within{outline:.2rem solid var(--gold);outline-offset:.2rem}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.msg h3{font-family:inherit;font-size:1.28rem;font-weight:680;line-height:1.35}.cause{font-weight:620;color:#22464f}.msg>.cause{margin-top:.25rem}
+pre .out{background:#5a2430;color:#ffe3e0;display:inline-block;min-width:100%}pre .in{background:#155045;color:#defff4;display:inline-block;min-width:100%}
+.lab{border-left:.28rem solid var(--teal);padding:.15rem 0 .15rem .9rem}.lab span{font-weight:680;margin-right:.35rem}
+#found>li{border:1px solid var(--line);border-left:.35rem solid #b3541e;border-radius:.7rem;background:#fff;padding:1rem 1.15rem}#found>li.error{border-left-color:#b3261e}#found>li.info{border-left-color:#7c979d}#found>li>*+*{margin-top:.7rem}
+#found .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem .7rem}#found .top b{font-size:1.12rem}#found .at{color:var(--mute);font-size:.95rem;margin-left:auto}
+#found>li details{border:0;background:none;box-shadow:none}#found>li details[open]{background:none}#found>li summary{padding:.2rem 0}#found>li:first-child details{box-shadow:none}.why{padding:.7rem 0 0}
+.step.error{background:#b3261e}.step.warning{background:#fbe3c8;color:#6b3700}.step.info{background:#dfe9eb;color:#22464f}
+.line{padding:.55rem .8rem;background:#0b2530;border-radius:.5rem;overflow-x:auto}.line code{color:#d7f3ee;white-space:pre}.line mark{background:#ffd479;color:#081e29;border-radius:.2rem;padding:0 .1rem}
+.do{background:var(--teal);color:#fff;border-color:var(--teal)}
+#notes p{max-width:78ch}#tools{margin:.8rem 0 1rem}
+.memories{display:grid;grid-template-columns:repeat(auto-fill,minmax(13.5rem,1fr));gap:1rem;align-items:start;margin-top:.8rem}#picture h3{margin-top:1.8rem}
+.memory{border:1px solid var(--line);border-radius:.7rem;background:#fff;padding:.8rem}.memory>p{display:flex;justify-content:space-between;gap:.6rem}.memory .from{font:.85rem/1.4 var(--code);color:var(--mute);margin-bottom:.5rem}
+.part{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:.42rem .3rem;font:.88rem/1.35 var(--code);color:inherit;overflow-wrap:anywhere;min-height:0}.part small{display:block;color:var(--mute);font-size:.8rem}.part.copy{opacity:.8;font-style:italic}.part.grow{background:#e7f3f1}.part.bad{background:#fdeee3;box-shadow:inset .25rem 0 0 #b3541e}.part:hover{background:#dff3ef}
+#passed{margin-top:1.4rem}#passed summary{cursor:pointer;font-weight:650}#passed ul{columns:2 18rem;margin-top:.6rem;padding-left:1.2rem}
+#checks .index li{font:inherit;font-size:.97rem}</style></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="https://itainover-create.github.io/fw-mem-guard/" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">Map viewer</a><a href="https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html">Linker errors</a><a href="https://itainover-create.github.io/fw-mem-guard/flash-ram-cost-calculator.html">Cost calculator</a><a href="https://itainover-create.github.io/fw-mem-guard/index.html#labs">Labs</a><a href="https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html">CI check</a></nav></div></header>
+<main id="main">
+<section class="hero"><div class="wrap">
+<h1>Linker Map Viewer <em>for VS Code</em></h1>
+<p class="lede">Compare two GNU ld maps, trace the library code that filled Flash and check your linker script as you edit it. The extension works locally, including in an offline workspace.</p>
+<p class="lede"><a href="https://github.com/itainover-create/fw-mem-guard/tree/main/downloads">Get version 1.0.0 for VS Code</a> · <a href="#checks">Browse all 20 checks</a> · <a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">Open the web map viewer</a></p>
+</div></section>
+<section class="guide" id="install"><div class="wrap"><h2>Try the example in the editor</h2>
+<ol><li>Download the VSIX and verify its SHA-256 using the <a href="https://github.com/itainover-create/fw-mem-guard/tree/main/downloads">installation guide</a>.</li><li>In VS Code 1.85 or later, run <strong>Extensions: Install from VSIX...</strong> and select the downloaded file.</li><li>Run <strong>Linker Map: Open the Example</strong> or open a GNU ld map. To check a script, open a <code>.ld</code> file and inspect the Problems panel.</li></ol>
+<p>The extension is free for individuals and organizations. It collects no telemetry. Results you export can include paths and symbol names.</p></div></section>
+<section class="guide white" id="checks"><div class="wrap"><h2>The 20 checks in the editor</h2><div class="index"><div><h3>Variables have the wrong value</h3><ul><li><a href="#data-not-stored">Starting values are gone after a power cycle</a></li><li><a href="#data-names">Some variables have random values</a></li><li><a href="#after-end">A group of variables is never set</a></li><li><a href="#copy-source">All starting values are wrong</a></li><li><a href="#copy-yourself">Variables in CCM or DTCM have random values</a></li><li><a href="#never-matches">Code or data is not where the script says</a></li></ul></div><div><h3>The firmware does not start</h3><ul><li><a href="#vectors-not-kept">The vector table is missing</a></li><li><a href="#vectors-not-first">The processor starts at a wrong address</a></li><li><a href="#stack-outside">HardFault right at the start</a></li><li><a href="#init-array-not-kept">Constructors of global objects do not run</a></li><li><a href="#region-not-declared">A section is in the wrong memory</a></li></ul></div><div><h3>The stack or the heap overwrites data</h3><ul><li><a href="#stack-not-aligned">printf prints wrong numbers for %f</a></li><li><a href="#stack-below-end">Buffers change their content</a></li><li><a href="#stack-through-section">A flag for the boot loader is lost</a></li><li><a href="#regions-overlap">Data changes in a memory of its own</a></li><li><a href="#heap-over-section">malloc() overwrites a variable</a></li><li><a href="#no-room-for-stack">More variables, and the firmware crashes</a></li></ul></div><div><h3>Flash is fuller than it looks</h3><ul><li><a href="#ram-section-stored">The firmware grows by the size of a RAM buffer</a></li><li><a href="#data-not-counted">The link passes, and the firmware does not fit</a></li></ul></div></div></div></section>
+<section class="group" id="values"><div class="wrap"><h2>Variables have the wrong value</h2>
+<section class="msg" id="data-not-stored" data-short="Starting values are gone after a power cycle">
+<h3>Starting values are gone after a power cycle <a class="here" href="#data-not-stored" aria-label="Link to this check">#</a></h3>
+<p class="cause"><code>.data</code> without <code>AT> FLASH</code></p>
+<p><code>int speed = 1234;</code> needs two places: the variable in RAM and the number 1234 in Flash. At every start, the startup code copies one into the other. Without <code>AT></code> the linker stores the number at the RAM address, and Flash does not have it.</p>
+<p>A debugger writes into RAM too. So the firmware works on your desk, until the first power cycle. A <code>.bin</code> file shows it at once: it covers the whole distance from Flash to RAM, on an STM32 more than 400 MB.</p>
+<pre tabindex="0"><code>   .data : { … }
+<span class="out">-  &gt;RAM</span>
+<span class="in">+  &gt;RAM AT&gt; FLASH</span></code></pre><p class="lab"><span>In the lab</span> <code>speed = -1515870811</code> instead of <code>speed = 1234</code></p>
+</section>
+<section class="msg" id="data-names" data-short="Some variables have random values"><span id="bss-names"></span>
+<h3>Some variables have random values <a class="here" href="#data-names" aria-label="Link to this check">#</a></h3>
+<p class="cause"><code>*(.data)</code> without <code>*(.data.*)</code></p>
+<p>With <code>-fdata-sections</code>, every variable gets a section of its own, such as <code>.data.speed</code>. <code>*(.data)</code> does not match that name. The linker places the section behind <code>.data</code>, outside of <code>_sdata</code> and <code>_edata</code>, and the startup code never fills it. <code>.bss</code> has the same problem: the variable is not cleared.</p>
+<pre tabindex="0"><code><span class="out">-    *(.data)</span>
+<span class="in">+    *(.data .data.*)</span>
+<span class="out">-    *(.bss)</span>
+<span class="in">+    *(.bss .bss.*)</span></code></pre><p class="lab"><span>In the lab</span> <code>speed = -1515870811</code> instead of <code>speed = 1234</code>, and <code>counter = -1515870811</code> instead of <code>counter = 0</code></p>
+<p>It also happens without the option in your own build, because many C libraries were compiled with it: with nine of the thirteen toolchains, a program that only called <code>printf("hello\n")</code> ended in a fault.</p>
+</section>
+<section class="msg" id="after-end" data-short="A group of variables is never set">
+<h3>A group of variables is never set <a class="here" href="#after-end" aria-label="Link to this check">#</a></h3>
+<p class="cause">Sections behind <code>_edata</code> or <code>_ebss</code></p>
+<p>The startup code copies from <code>_sdata</code> to <code>_edata</code> and clears from <code>_sbss</code> to <code>_ebss</code>. A line below the second symbol still gets its place in RAM, but nobody fills it.</p>
+<pre tabindex="0"><code>     *(.data .data.*)
+<span class="out">-    _edata = .;</span>
+     *(.fast_data)
+<span class="in">+    _edata = .;</span></code></pre><p class="lab"><span>In the lab</span> <code>speed = -1515870811</code> instead of <code>speed = 1234</code></p>
+</section>
+<section class="msg" id="copy-source" data-short="All starting values are wrong">
+<h3>All starting values are wrong <a class="here" href="#copy-source" aria-label="Link to this check">#</a></h3>
+<p class="cause"><code>_sidata = .</code> in front of another section</p>
+<p><code>_sidata</code> tells the startup code where the starting values are stored. <code>_sidata = .;</code> is the current address, so it is right only while nothing stands between this line and <code>.data</code>. Add a section there, and every variable gets the bytes of something else.</p>
+<pre tabindex="0"><code><span class="out">-  _sidata = .;</span>
+<span class="in">+  _sidata = LOADADDR(.data);</span></code></pre><p class="lab"><span>In the lab</span> <code>motor speed = 1969317386</code> instead of <code>motor speed = 1234</code></p>
+</section>
+<section class="msg" id="copy-yourself" data-short="Variables in CCM or DTCM have random values">
+<h3>Variables in CCM or DTCM have random values <a class="here" href="#copy-yourself" aria-label="Link to this check">#</a></h3>
+<p class="cause">A second RAM with starting values</p>
+<p><code>>CCM AT> FLASH</code> reserves both places. The linker does no more than that. The startup files of most vendors copy <code>.data</code> and nothing else, so this copy is up to you. Put symbols into the script:</p>
+<pre tabindex="0"><code>_siccm = LOADADDR(.ccm_data);
+.ccm_data : { _sccm = .; *(.ccm_data) . = ALIGN(4); _eccm = .; } >CCM AT> FLASH</code></pre>
+<p>and run this before <code>main()</code>:</p>
+<pre tabindex="0"><code>extern uint32_t _siccm[], _sccm[], _eccm[];
+__attribute__((constructor)) static void copy_ccm(void) {
+  for (uint32_t *to = _sccm, *from = _siccm; to &lt; _eccm; ) *to++ = *from++;
+}</code></pre>
+<p class="lab"><span>In the lab</span> <code>gain = -1515870811</code> instead of <code>gain = 7</code></p>
+<p>If only buffers go there, leave <code>AT></code> out and write <code>(NOLOAD)</code> behind the name of the section.</p>
+</section>
+<section class="msg" id="never-matches" data-short="Code or data is not where the script says">
+<h3>Code or data is not where the script says <a class="here" href="#never-matches" aria-label="Link to this check">#</a></h3>
+<p class="cause">A line that never gets anything</p>
+<p>The first line that matches takes the section. <code>*(.text*)</code> also matches <code>.text.filter</code>, so a line for <code>.text.filter</code> further down stays empty, and the function stays in Flash. Put the special section in front of the general one.</p>
+<pre tabindex="0"><code><span class="in">+  .fast : { *(.text.filter) } &gt;CCM AT&gt; FLASH</span>
+   .text : { *(.text .text.*) } &gt;FLASH
+<span class="out">-  .fast : { *(.text.filter) } &gt;CCM AT&gt; FLASH</span></code></pre><p class="lab"><span>In the lab</span> <code>filter runs in FLASH</code> instead of <code>filter runs in CCM</code></p>
+</section>
+</div></section>
+<section class="group white" id="start"><div class="wrap"><h2>The firmware does not start</h2>
+<section class="msg" id="vectors-not-kept" data-short="The vector table is missing">
+<h3>The vector table is missing <a class="here" href="#vectors-not-kept" aria-label="Link to this check">#</a></h3>
+<p class="cause"><code>.isr_vector</code> without <code>KEEP</code></p>
+<p>No function refers to the vector table. Only the processor reads it. With <code>--gc-sections</code> the linker removes everything that nobody refers to, and the firmware has no start address.</p>
+<pre tabindex="0"><code><span class="out">-    *(.isr_vector)</span>
+<span class="in">+    KEEP(*(.isr_vector))</span></code></pre><p class="lab"><span>In the lab</span> The link passed, the file was 52 bytes smaller, and the program did not start.</p>
+</section>
+<section class="msg" id="vectors-not-first" data-short="The processor starts at a wrong address">
+<h3>The processor starts at a wrong address <a class="here" href="#vectors-not-first" aria-label="Link to this check">#</a></h3>
+<p class="cause">Code in front of the vector table</p>
+<p>After a reset, a Cortex-M reads its stack pointer from the first word of the Flash and its start address from the second. So <code>.isr_vector</code> has to be the first section in Flash. Some chips have a boot ROM that looks somewhere else, for example the RP2040 and the i.MX RT.</p>
+<p class="lab"><span>In the lab</span> The link passed, and the program did not start.</p>
+</section>
+<section class="msg" id="stack-outside" data-short="HardFault right at the start">
+<h3>HardFault right at the start <a class="here" href="#stack-outside" aria-label="Link to this check">#</a></h3>
+<p class="cause"><code>_estack</code> of another chip</p>
+<p>In many scripts <code>_estack</code> is a number. Copy the script to a chip with less RAM, and the stack begins where there is no memory. The first function that saves a register ends in a fault.</p>
+<pre tabindex="0"><code><span class="out">-_estack = 0x20020000;</span>
+<span class="in">+_estack = ORIGIN(RAM) + LENGTH(RAM);</span></code></pre><p class="lab"><span>In the lab</span> <code>started fault</code> instead of <code>started</code></p>
+</section>
+<section class="msg" id="init-array-not-kept" data-short="Constructors of global objects do not run">
+<h3>Constructors of global objects do not run <a class="here" href="#init-array-not-kept" aria-label="Link to this check">#</a></h3>
+<p class="cause"><code>.init_array</code> without <code>KEEP</code></p>
+<p>The addresses of the constructors are in <code>.init_array</code>, and <code>__libc_init_array()</code> calls them at the start. No function refers to this table, so <code>--gc-sections</code> removes it. The objects exist, but nobody has set them up.</p>
+<pre tabindex="0"><code><span class="out">-    *(SORT(.init_array.*))</span>
+<span class="out">-    *(.init_array*)</span>
+<span class="in">+    KEEP(*(SORT(.init_array.*)))</span>
+<span class="in">+    KEEP(*(.init_array*))</span></code></pre><p class="lab"><span>In the lab</span> <code>the constructor did not run</code> instead of <code>the constructor ran</code></p>
+</section>
+<section class="msg" id="region-not-declared" data-short="A section is in the wrong memory">
+<h3>A section is in the wrong memory <a class="here" href="#region-not-declared" aria-label="Link to this check">#</a></h3>
+<p class="cause">A region that does not exist</p>
+<p>A spelling mistake behind <code>></code> is only a warning: <code>memory region `CCRAM' not declared</code>. The link passes, and the section lands in another memory, without a limit.</p>
+<p class="lab"><span>In the lab</span> <code>state is not in CCM</code> instead of <code>state is in CCM</code></p>
+</section>
+</div></section>
+<section class="group" id="overwritten"><div class="wrap"><h2>The stack or the heap overwrites data</h2>
+<section class="msg" id="stack-not-aligned" data-short="printf prints wrong numbers for %f">
+<h3>printf prints wrong numbers for %f <a class="here" href="#stack-not-aligned" aria-label="Link to this check">#</a></h3>
+<p class="cause"><code>_estack</code> is not a multiple of 8</p>
+<p>Some templates set <code>_estack</code> to the last byte of RAM, for example <code>0x2000FFFF</code>. The processor makes <code>0x2000FFFC</code> of it. C on Arm relies on a multiple of 8: a function with a variable number of arguments looks for a <code>double</code> in the wrong place.</p>
+<pre tabindex="0"><code><span class="out">-_estack = 0x2000FFFF;</span>
+<span class="in">+_estack = ORIGIN(RAM) + LENGTH(RAM);</span></code></pre><p class="lab"><span>In the lab</span> <code>voltage = 0.00</code> instead of <code>voltage = 3.25</code></p>
+</section>
+<section class="msg" id="stack-below-end" data-short="Buffers change their content">
+<h3>Buffers change their content <a class="here" href="#stack-below-end" aria-label="Link to this check">#</a></h3>
+<p class="cause">RAM has grown, and <code>_estack</code> has not</p>
+<p>For a chip with more RAM you change <code>LENGTH</code>, and a fixed <code>_estack</code> stays where it was. As soon as the variables reach that address, the stack begins in the middle of them. Calculate it from the region instead.</p>
+<pre tabindex="0"><code>   RAM (xrw) : ORIGIN = 0x20000000, LENGTH = 128K
+<span class="out">-_estack = 0x20010000;</span>
+<span class="in">+_estack = ORIGIN(RAM) + LENGTH(RAM);</span></code></pre><p class="lab"><span>In the lab</span> <code>log_buffer was overwritten</code> instead of <code>log_buffer is intact</code></p>
+</section>
+<section class="msg" id="stack-through-section" data-short="A flag for the boot loader is lost">
+<h3>A flag for the boot loader is lost <a class="here" href="#stack-through-section" aria-label="Link to this check">#</a></h3>
+<p class="cause">A section at the end of RAM</p>
+<p>The last bytes of RAM are a popular place for a boot flag or a crash record. They are also the first bytes that the stack uses. Make RAM shorter and give the section a region of its own.</p>
+<pre tabindex="0"><code><span class="out">-  RAM  (xrw) : ORIGIN = 0x20000000, LENGTH = 64K</span>
+<span class="in">+  RAM  (xrw) : ORIGIN = 0x20000000, LENGTH = 64K - 64</span>
+<span class="in">+  BOOT (rw)  : ORIGIN = 0x2000FFC0, LENGTH = 64</span>
+<span class="out">-  .boot_flag 0x2000FFC0 (NOLOAD) : { *(.boot_flag) } &gt;RAM</span>
+<span class="in">+  .boot_flag (NOLOAD) : { *(.boot_flag) } &gt;BOOT</span></code></pre><p class="lab"><span>In the lab</span> <code>boot_flag was overwritten</code> instead of <code>boot_flag is intact</code></p>
+</section>
+<section class="msg" id="regions-overlap" data-short="Data changes in a memory of its own">
+<h3>Data changes in a memory of its own <a class="here" href="#regions-overlap" aria-label="Link to this check">#</a></h3>
+<p class="cause">Two regions share addresses</p>
+<p>ld fills every region by itself. If two sections collide, it stops with <code>overlaps section</code>. But the stack and the heap are no sections. If they run into the other region, nobody tells you.</p>
+<pre tabindex="0"><code><span class="out">-  RAM    (xrw) : ORIGIN = 0x20000000, LENGTH = 64K</span>
+<span class="in">+  RAM    (xrw) : ORIGIN = 0x20000000, LENGTH = 64K - 256</span>
+   SHARED (rw)  : ORIGIN = 0x2000FF00, LENGTH = 256</code></pre><p class="lab"><span>In the lab</span> <code>shared was overwritten</code> instead of <code>shared is intact</code></p>
+</section>
+<section class="msg" id="heap-over-section" data-short="malloc() overwrites a variable">
+<h3>malloc() overwrites a variable <a class="here" href="#heap-over-section" aria-label="Link to this check">#</a></h3>
+<p class="cause">A section behind the heap</p>
+<p><code>malloc()</code> starts at <code>end</code> and grows towards the stack. In the template of STM32CubeIDE, <code>end</code> is in <code>._user_heap_stack</code>. A section that you add at the end of the script lies in the way. Place it in front of <code>._user_heap_stack</code>.</p>
+<pre tabindex="0"><code><span class="in">+  .saved (NOLOAD) : { *(.saved) } &gt;RAM</span>
+   ._user_heap_stack : { … PROVIDE(end = .); … } &gt;RAM
+<span class="out">-  .saved (NOLOAD) : { *(.saved) } &gt;RAM</span></code></pre><p class="lab"><span>In the lab</span> <code>saved = -1</code> instead of <code>saved = 1234</code> after <code>malloc(3000)</code></p>
+</section>
+<section class="msg" id="no-room-for-stack" data-short="More variables, and the firmware crashes">
+<h3>More variables, and the firmware crashes <a class="here" href="#no-room-for-stack" aria-label="Link to this check">#</a></h3>
+<p class="cause">Nothing reserves room for the stack</p>
+<p>If the variables fill RAM to the last byte, the link still passes. Reserve what the stack needs at least. Then ld stops the link and says by how much RAM is too small.</p>
+<pre tabindex="0"><code>  ._user_heap_stack (NOLOAD) :
+  {
+    . = ALIGN(8);
+    PROVIDE(end = .);
+    . = . + _Min_Heap_Size + _Min_Stack_Size;
+    . = ALIGN(8);
+  } >RAM</code></pre>
+<p class="lab"><span>In the lab</span> <code>log_buffer was overwritten</code> instead of <code>region `RAM' overflowed by 1520 bytes</code></p>
+</section>
+</div></section>
+<section class="group white" id="size"><div class="wrap"><h2>Flash is fuller than it looks</h2>
+<section class="msg" id="ram-section-stored" data-short="The firmware grows by the size of a RAM buffer">
+<h3>The firmware grows by the size of a RAM buffer <a class="here" href="#ram-section-stored" aria-label="Link to this check">#</a></h3>
+<p class="cause">A buffer in a section of its own</p>
+<p>This buffer has no starting value, but GCC treats a section with your own name as one with content:</p>
+<pre tabindex="0"><code>__attribute__((section(".dma_buffer"))) uint8_t buffer[16384];</code></pre>
+<p>Behind <code>.data</code> its 16 KB are stored in Flash as well. In another RAM they are stored at the RAM address, and a <code>.bin</code> file covers the whole distance. <code>(NOLOAD)</code> says that there is nothing to store.</p>
+<pre tabindex="0"><code><span class="out">-  .dma_buffer : { *(.dma_buffer) } &gt;RAM</span>
+<span class="in">+  .dma_buffer (NOLOAD) : { *(.dma_buffer) } &gt;RAM</span></code></pre><p class="lab"><span>In the lab</span> 16,664 bytes of Flash instead of 280. In another RAM, 8,192 bytes were stored outside of Flash.</p>
+<p>A name such as <code>.bss.dma</code> works too, because GCC stores nothing for it. From GCC 10 on, the same is true for <code>.noinit</code>.</p>
+</section>
+<section class="msg" id="data-not-counted" data-short="The link passes, and the firmware does not fit">
+<h3>The link passes, and the firmware does not fit <a class="here" href="#data-not-counted" aria-label="Link to this check">#</a></h3>
+<p class="cause"><code>.data : AT(address)</code></p>
+<p>With <code>AT(address)</code>, ld leaves the stored copy out of its memory usage, and it does not stop when Flash is too small. Use <code>AT> FLASH</code>. Some templates compare the end of the copy with an <code>ASSERT</code>. Then the link stops, and only the usage is wrong.</p>
+<pre tabindex="0"><code><span class="out">-  _sidata = .;</span>
+<span class="in">+  _sidata = LOADADDR(.data);</span>
+<span class="out">-  .data : AT(_sidata) { … } &gt;RAM</span>
+<span class="in">+  .data : { … } &gt;RAM AT&gt; FLASH</span></code></pre><p class="lab"><span>In the lab</span> A firmware of 266,556 bytes linked for a Flash of 262,144 bytes. With the fix: <code>region `FLASH' overflowed by 4412 bytes</code></p>
+<p><a href="https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html">How to check your own build, with both fixes</a></p>
+</section>
+</div></section>
+<section class="guide" id="public"><div class="wrap"><h2>How common are they?</h2>
+<p>We ran the checks on 4,642 linker scripts from 2,188 GitHub accounts. Code search found them for 36 families of microcontrollers. Vendors ship the same script many times, so the table counts accounts, not files.</p>
+<div class="scroll"><table class="numbers"><thead><tr><th scope="col">In the script</th><th scope="col">Accounts</th><th scope="col">Share</th></tr></thead><tbody><tr><td><a href="#data-not-counted"><code>.data : AT(address)</code>, so Flash looks emptier than it is</a></td><td>309</td><td>14.1%</td></tr><tr><td><a href="#ram-section-stored">A RAM section that is stored with the program</a></td><td>84</td><td>3.8%</td></tr><tr><td><a href="#stack-not-aligned"><code>_estack</code> is not a multiple of 8</a></td><td>56</td><td>2.6%</td></tr><tr><td><a href="#init-array-not-kept"><code>.init_array</code> without <code>KEEP</code></a></td><td>50</td><td>2.3%</td></tr><tr><td><a href="#bss-names"><code>*(.data)</code> or <code>*(.bss)</code> without the names behind it</a></td><td>36</td><td>1.6%</td></tr><tr><td><a href="#vectors-not-kept">Vector table without <code>KEEP</code></a></td><td>36</td><td>1.6%</td></tr><tr><td><a href="#regions-overlap">Two regions share addresses</a></td><td>28</td><td>1.3%</td></tr><tr><td><a href="#heap-over-section">A section behind the heap</a></td><td>28</td><td>1.3%</td></tr><tr><td><a href="#never-matches">A line that never gets anything</a></td><td>21</td><td>1.0%</td></tr><tr><td><a href="#stack-below-end">RAM has grown, and <code>_estack</code> has not</a></td><td>17</td><td>0.8%</td></tr></tbody></table></div>
+<p>Not every one of them is a bug. Some of these projects do it on purpose and handle the rest in code, which a script cannot show.</p></div></section>
+<section class="guide white" id="checked"><div class="wrap"><h2>How this was checked</h2>
+<p>A correct script got 22 mistakes, one at a time. Every one of them linked with thirteen toolchains, and ld printed a warning for only one. Then a small program ran in an emulator, with the mistake and with the fix. <a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/linker-script-mistakes">The script, the programs and all results</a> are public, so you can repeat it with your own compiler.</p>
+<ul><li>Arch Linux: GCC 16.2.0, ld 2.47.20260726</li><li>Arm: GCC 15.3.1, ld 2.45.1</li><li>STM32CubeIDE: GCC 14.3.1, ld 2.44</li><li>Arm: GCC 14.2.1, ld 2.43.1</li><li>Debian 13: GCC 14.2.1, ld 2.44</li><li>xPack: GCC 14.2.1, ld 2.43.1</li><li>Arm: GCC 13.3.1, ld 2.42</li><li>Arm: GCC 12.3.1, ld 2.40</li><li>xPack: GCC 12.3.1, ld 2.40</li><li>Debian 12: GCC 12.2.1, ld 2.40</li><li>Arm: GCC 10.3.1, ld 2.36.1</li><li>Ubuntu 20.04: GCC 9.2.1, ld 2.34</li><li>Debian 11: GCC 8.3.1, ld 2.35.2</li></ul>
+<h3>What it cannot see</h3>
+<ul><li>Your startup code. If it uses other symbols than the usual ones, a check can be wrong or missing.</li><li>The chip. Compare the sizes and addresses in <code>MEMORY</code> with the data sheet.</li><li>Files that the script includes, and the values of preprocessor macros. If your build uses a preprocessor, inspect its output with the same defines and include paths as your build.</li><li>Scripts for Keil (<code>.sct</code>) and IAR (<code>.icf</code>). They are another language.</li></ul></div></section>
+<section class="guide"><div class="wrap"><h2>Next steps</h2><div class="cols">
+<div class="box"><h3>See the result</h3><p>The map file shows where every section really went, how full each region is and what pulled a function in.</p><a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">Linker map viewer</a></div>
+<div class="box"><h3>The link failed</h3><p>Find the first specific GNU ld message and compare it with the examples.</p><a href="https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html">Arm GCC linker errors</a></div>
+<div class="box"><h3>How much stack and heap?</h3><p>Measured Flash, RAM, heap and stack of printf, malloc, string and other library calls.</p><a href="https://itainover-create.github.io/fw-mem-guard/flash-ram-cost-calculator.html">Cost calculator</a></div>
+</div></div></section>
+</main>
+<footer><div class="wrap"><nav aria-label="Footer"><a href="https://itainover-create.github.io/fw-mem-guard/">Home</a><a href="https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html">Map viewer</a><a href="https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html">Linker errors</a><a href="https://itainover-create.github.io/fw-mem-guard/flash-ram-cost-calculator.html">Cost calculator</a><a href="https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html">Flash overflow</a><a href="https://itainover-create.github.io/fw-mem-guard/region-ram-overflowed.html">RAM overflow</a><a href="https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html">Flash costs</a><a href="https://itainover-create.github.io/fw-mem-guard/SUPPORTED_INPUTS.html">Compatibility</a><a href="https://itainover-create.github.io/fw-mem-guard/PRIVACY.html">Privacy</a><a href="https://itainover-create.github.io/fw-mem-guard/SUPPORT.html">Support</a><a href="https://github.com/itainover-create/fw-mem-guard">GitHub</a></nav><p>STM32 and STM32CubeIDE are trademarks of STMicroelectronics. Arm and Cortex are trademarks of Arm Limited. FW Mem Guard is an independent project.</p></div></footer>
+</body></html>

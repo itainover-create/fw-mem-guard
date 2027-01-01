@@ -29,6 +29,8 @@ jobs:
           cp CI_SETUP.html SUPPORTED_INPUTS.html LICENSE.txt CLI_JSON.md index.html TRY_IT.html COMPARE_FIRMWARE_BUILDS.html FIRMWARE_MEMORY_BUDGETS.html REAL_FIRMWARE.html START_HERE_EN.html SUPPORT.html PRIVACY.html site.css robots.txt site/
           cp stm32-ccm-ram-budget.html stm32-const-ram-gnu-size.html newlib-nano-printf-float-flash.html github-action-memory-budget.html firmware-memory-demo.html site/
           cp linker-map-viewer.html region-flash-overflowed.html flash-overflow-not-reported.html flash-cost-of-one-line.html site/
+          cp linker-script-checker.html arm-gcc-linker-errors.html flash-ram-cost-calculator.html load-segment-rwx-permissions.html undefined-reference-exit-sbrk-write.html region-ram-overflowed.html site/
+          cp c-struct-padding-sizeof.html const-sram-experiment.html printf-flash-experiment.html site/
           cp review.css review.js lab-measurements.json action-evidence.json pr-demo-evidence.json site/
           cp google3af2e4bd5bf5938e.html site/
           cp 3418ed38fb533ff8ecfac60a854e91ac.txt site/ # IndexNow key: lets Bing and others accept our page updates
@@ -41,6 +43,7 @@ jobs:
           done
           mkdir site/media
           cp media/linker-map-viewer.png media/flash-overflow.png media/unreported-overflow.png media/flash-cost.png media/vscode-map-view.png site/media/
+          cp media/linker-script-checker.png media/flash-ram-cost-calculator.png media/load-segment-rwx.png media/undefined-reference-sbrk.png media/region-ram-overflowed.png media/linker-map-viewer.gif media/linker-script-checker.gif site/media/
           cp media/review-labs.png media/review-lab-01.png media/review-lab-02.png media/review-lab-03.png site/media/
           cp media/lab-01-ccm-over-budget.png media/lab-02-sram-over-budget.png media/lab-03-flash-growth-over-budget.png media/pull-request-blocked.png media/pull-request-ready.png site/media/
           cp media/firmware-review-060.mp4 media/firmware-review-060.png media/firmware-review-060.vtt site/media/

@@ -152,3 +152,28 @@ footer nav{font-size:.96rem;gap:.6rem 1.25rem}
 #your-builds:focus{outline-offset:-4px}
 .costs tbody th{white-space:normal;text-align:left;font-weight:500}.costs small{display:block;color:var(--mute);font-size:.88rem}.costs .fix th{padding-left:1.6rem;color:var(--mute);font-size:.95rem}.costs .grp th{background:var(--sheet);font-weight:740;padding-top:1.1rem}.costs tr:target{background:#fff4e2}
 @media (max-width:40rem){.costs{font-size:.92rem}.costs th,.costs td{padding:.6rem .35rem}.costs thead th{white-space:normal}.costs td{font-size:.95rem}.costs code{font-size:.88em}}
+.story pre.columns{white-space:pre}
+.stack th code{white-space:nowrap}
+.even th:first-child{width:44%}
+.even th code{white-space:normal}
+@media(max-width:39rem){
+.stack{border:0}
+.stack table,.stack tbody,.stack tr,.stack th,.stack td{display:block}
+.stack caption{display:block;padding-bottom:.6rem}
+.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.stack tr{border-bottom:1px solid var(--line);padding:.8rem 0}
+.stack tbody th,.stack td{border:0;padding:0}
+.stack td{margin-top:.3rem}
+.stack td[data-library]::before{content:attr(data-library) ": ";color:var(--mute)}
+.stack th code{white-space:normal}
+.even th:first-child{width:auto}
+}
+
+.fieldnotes{border-block:1px solid var(--line);padding-block:1.65rem 0}.fieldnotes p{margin:.65rem 0 1.2rem}
+.struct{margin:1.6rem 0 1rem;border:1px solid var(--line);padding:clamp(.55rem,2vw,1.4rem);background:var(--sheet);border-radius:.85rem;font-size:.94rem}
+.strideline+.strideline,.struct figcaption{margin-top:.96rem}.bytebars{display:grid;gap:clamp(2px,.5vw,5px);grid-template-columns:repeat(12,minmax(0,1fr));margin-top:.4rem}
+.bytebars span{display:grid;place-items:center;aspect-ratio:1;font:600 clamp(.7rem,2.7vw,1rem) var(--code);border-radius:4px}
+.b-channel{background:#ffcb8c;color:#3b260a}.b-ticks{background:#135449;color:white}.b-value{background:#82e5d0;color:#092f2c}
+.b-pad{background:repeating-linear-gradient(135deg,#eff6f6 0 3px,#d6e4e5 3px 5px);border:1px solid #749393;color:#102e38}
+.legend{display:flex;gap:.45rem;flex-wrap:wrap;margin:.75rem 0 0}.legend b{border-radius:.28rem;padding:.17rem .55rem;font:600 .84rem/1.55 var(--code)}
+@media(forced-colors:active){.bytebars span,.legend b{border:1px solid CanvasText}.bytebars .b-pad,.legend .b-pad{border-style:dashed}}

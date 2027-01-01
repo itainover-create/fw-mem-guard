@@ -1,0 +1,17 @@
+Linker Map Viewer License
+Copyright (c) 2027 Itai Novitarger. All rights reserved.
+
+1. You may install and use this extension free of charge for any purpose,
+   including commercial work, in an organization of any size.
+2. You may share unmodified copies of the package together with this license.
+3. You may not sell the extension, publish modified versions of it or remove
+   this notice.
+4. This license covers the Linker Map Viewer extension only. FW Mem Guard, its
+   command line and its GitHub Action have their own license.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR OR
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

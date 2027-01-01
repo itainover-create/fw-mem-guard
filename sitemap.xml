@@ -2,6 +2,12 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://itainover-create.github.io/fw-mem-guard/</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/linker-map-viewer.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/linker-script-checker.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/arm-gcc-linker-errors.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/flash-ram-cost-calculator.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/load-segment-rwx-permissions.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/undefined-reference-exit-sbrk-write.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/region-ram-overflowed.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/region-flash-overflowed.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/flash-overflow-not-reported.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/flash-cost-of-one-line.html</loc><lastmod>2027-01-01</lastmod></url>
@@ -17,7 +23,10 @@
 <url><loc>https://itainover-create.github.io/fw-mem-guard/SUPPORTED_INPUTS.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/stm32-ccm-ram-budget.html</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/stm32-const-ram-gnu-size.html</loc><lastmod>2026-12-31</lastmod></url>
-<url><loc>https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/newlib-nano-printf-float-flash.html</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/github-action-memory-budget.html</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://itainover-create.github.io/fw-mem-guard/firmware-memory-demo.html</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/c-struct-padding-sizeof.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/const-sram-experiment.html</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://itainover-create.github.io/fw-mem-guard/printf-flash-experiment.html</loc><lastmod>2027-01-01</lastmod></url>
 </urlset>

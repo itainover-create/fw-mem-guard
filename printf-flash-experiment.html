@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does one decimal place cost in Flash?</title><meta name="description" content="Measure two ways to print 23.5 C on a Cortex-M4. Reproduce the 13,468-byte and 32-byte changes with Python and the supplied images.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/printf-flash-experiment.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="What does one decimal place cost in Flash?"><meta property="og:description" content="Measure two ways to print 23.5 C on a Cortex-M4. Reproduce the 13,468-byte and 32-byte changes with Python and the supplied images.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/printf-flash-experiment.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/review-labs.png"><meta property="og:image:alt" content="Firmware memory experiments for embedded development">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"What does one decimal place cost in Flash?","description":"Measure two ways to print 23.5 C on a Cortex-M4. Reproduce the 13,468-byte and 32-byte changes with Python and the supplied images.","url":"https://itainover-create.github.io/fw-mem-guard/printf-flash-experiment.html","mainEntityOfPage":"https://itainover-create.github.io/fw-mem-guard/printf-flash-experiment.html","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","image":["https://itainover-create.github.io/fw-mem-guard/media/review-labs.png"],"author":{"@type":"Organization","name":"FW Mem Guard","url":"https://itainover-create.github.io/fw-mem-guard/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FW Mem Guard","item":"https://itainover-create.github.io/fw-mem-guard/"},{"@type":"ListItem","position":2,"name":"The printf experiment","item":"https://itainover-create.github.io/fw-mem-guard/printf-flash-experiment.html"}]}]}</script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="c-struct-padding-sizeof.html">C layout</a><a href="const-sram-experiment.html">Const and SRAM</a><a href="printf-flash-experiment.html">Printf and Flash</a><a href="arm-gcc-linker-errors.html">Linker guide</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><p class="tag">STM32F407 · ELF experiment 02</p><h1>What does one decimal place cost in Flash?</h1></div></div><article class="wrap story"><p>A sensor reports temperature in signed tenths of a degree. For a sample of <code>235</code>, the original logger prints <code>235 tenths</code>. The new requirement is <code>23.5 C</code>. Two implementations meet it. Only one fits a 4 KiB growth budget.</p>
+<h2>Compare the implementations</h2>
+<p>The floating-point build uses newlib-nano and links with <code>-u _printf_float</code> so that the formatter includes floating-point support.</p>
+<pre tabindex="0"><code class="language-c">printf(&quot;%.1f C\n&quot;, (double)value / 10.0);
+</code></pre>
+<p>The integer build starts from the same signed 16-bit sample. Here <code>value</code> has already been widened to the 32-bit <code>int</code> of this Cortex-M4 build. The magnitude is therefore safe to compute even for −32,768.</p>
+<pre tabindex="0"><code class="language-c">unsigned magnitude = value &lt; 0 ? (unsigned)(-value) : (unsigned)value;
+printf(&quot;%s%u.%u C\n&quot;, value &lt; 0 ? &quot;-&quot; : &quot;&quot;,
+       magnitude / 10u, magnitude % 10u);
+</code></pre>
+<p>Try −5 as the input. Writing the sign separately preserves <code>-0.5 C</code>. Dividing the signed input first would lose that sign. See the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/lab-03-printf-float/src/logger.c">logger and six test inputs</a>.</p>
+<h2>Measure the three builds</h2>
+<p><a href="https://github.com/itainover-create/fw-mem-guard-labs/archive/refs/heads/main.zip">Download the complete labs archive</a> and extract it. From its top directory run the command below with Python 3.8 or newer. Windows users can run <code>py -3 -I c-memory/inspect.py</code>.</p>
+<pre tabindex="0"><code class="language-sh">python3 -I c-memory/inspect.py
+</code></pre>
+<p>Read the second table. The script checks hashes, then reads the original Arm ELF load segments without running the firmware. You need no board, extension, compiler or Python packages.</p>
+<div class="scroll" role="region" tabindex="0" aria-label="The printf experiment measurements"><table>
+<thead>
+<tr>
+<th>Logger</th>
+<th align="right">Flash</th>
+<th align="right">Change</th>
+<th align="right">Static SRAM</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Original integer</td>
+<td align="right">6,680 B</td>
+<td align="right">0 B</td>
+<td align="right">696 B</td>
+</tr>
+<tr>
+<td>Float and formatter</td>
+<td align="right">20,148 B</td>
+<td align="right">+13,468 B</td>
+<td align="right">1,060 B</td>
+</tr>
+<tr>
+<td>Integer tenths</td>
+<td align="right">6,712 B</td>
+<td align="right">+32 B</td>
+<td align="right">696 B</td>
+</tr>
+</tbody></table></div>
+<p>Both changes fit a 64 KiB Flash slot. The floating-point version exceeds the 4,096-byte growth budget by <strong>9,372 bytes</strong>. The integer version saves <strong>13,436 bytes</strong> compared with the floating-point version.</p>
+<h2>Explain the increase</h2>
+<p>Search the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/lab-03-printf-float/artifacts/regression/firmware.map">floating-point map</a> for <code>_printf_float</code> and <code>_dtoa_r</code>. The first pulls in decimal conversion code. Their measured symbol sizes are 1,324 and 3,756 bytes. They explain only part of the increase. Compare the <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/lab-03-printf-float/artifacts/fixed/firmware.map">integer map</a>.</p>
+<p>To check the Flash total with GNU Binutils, run these commands from the extracted top directory.</p>
+<pre tabindex="0"><code class="language-sh">cd lab-03-printf-float/artifacts
+arm-none-eabi-readelf -Wl regression/firmware.elf
+arm-none-eabi-nm -S regression/firmware.elf | grep -E &#39;_printf_float|_dtoa_r&#39;
+</code></pre>
+<p>In this ELF, the second LOAD segment stores initial RAM values at physical address <code>0x08004ce0</code> and occupies <code>0x1d4</code> bytes in the file. The occupied span from the Flash origin to its end is <code>0x08004ce0 + 0x1d4 - 0x08000000 = 20,148</code> bytes.</p>
+<p>The measured change includes both the formatting call and the link option. It depends on the starting build, libraries and compiler. Code already linked elsewhere can cost much less on the next call. The integer solution assumes the input is already quantized in tenths.</p>
+<p><a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/lab-03-printf-float/artifacts/regression/tools.txt">Inspect the exact build commands</a> · <a href="const-sram-experiment.html">The const experiment</a> · <a href="c-struct-padding-sizeof.html">C structure layout</a></p>
+<div class="receipt"><p><a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/c-memory">View the source and the other experiments</a></p></div></article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a>
+<nav aria-label="Resources"><a href="flash-ram-cost-calculator.html">Cost calculator</a><a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/c-memory">Code and data</a><a href="PRIVACY.html">Privacy</a></nav>
+<p>STM32 and STM32CubeIDE are trademarks of STMicroelectronics. FW Mem Guard is an independent project. Corrections and measurements from other toolchains: <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>.</p></div></footer></body></html>

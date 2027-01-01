@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How seven bytes of C fields become a 12-byte struct</title><meta name="description" content="Predict the memory layout of a sensor record with offsetof and sizeof. Reorder the fields to save 4 KiB across 1,024 readings, then run the C11 probe.">
+<meta name="theme-color" content="#0b2530"><link rel="canonical" href="https://itainover-create.github.io/fw-mem-guard/c-struct-padding-sizeof.html">
+<link rel="icon" href="media/icon.png"><link rel="stylesheet" href="review.css">
+<meta property="og:site_name" content="FW Mem Guard"><meta property="og:type" content="article">
+<meta property="og:title" content="How seven bytes of C fields become a 12-byte struct"><meta property="og:description" content="Predict the memory layout of a sensor record with offsetof and sizeof. Reorder the fields to save 4 KiB across 1,024 readings, then run the C11 probe.">
+<meta property="og:url" content="https://itainover-create.github.io/fw-mem-guard/c-struct-padding-sizeof.html"><meta property="og:image" content="https://itainover-create.github.io/fw-mem-guard/media/review-labs.png"><meta property="og:image:alt" content="Firmware memory experiments for embedded development">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How seven bytes of C fields become a 12-byte struct","description":"Predict the memory layout of a sensor record with offsetof and sizeof. Reorder the fields to save 4 KiB across 1,024 readings, then run the C11 probe.","url":"https://itainover-create.github.io/fw-mem-guard/c-struct-padding-sizeof.html","mainEntityOfPage":"https://itainover-create.github.io/fw-mem-guard/c-struct-padding-sizeof.html","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","image":["https://itainover-create.github.io/fw-mem-guard/media/review-labs.png"],"author":{"@type":"Organization","name":"FW Mem Guard","url":"https://itainover-create.github.io/fw-mem-guard/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FW Mem Guard","item":"https://itainover-create.github.io/fw-mem-guard/"},{"@type":"ListItem","position":2,"name":"C structure padding and sizeof","item":"https://itainover-create.github.io/fw-mem-guard/c-struct-padding-sizeof.html"}]}]}</script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap nav"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a><nav aria-label="Main"><a href="c-struct-padding-sizeof.html">C layout</a><a href="const-sram-experiment.html">Const and SRAM</a><a href="printf-flash-experiment.html">Printf and Flash</a><a href="arm-gcc-linker-errors.html">Linker guide</a></nav></div></header>
+<main id="main"><div class="ink"><div class="wrap band article-head"><p class="tag">C11 · Structure layout</p><h1>How seven bytes of C fields become a 12-byte struct</h1></div></div><article class="wrap story"><p>A sensor stores 1,024 readings in SRAM. Each reading has a one-byte channel, a four-byte tick count and a two-byte value. You have 8 KiB for the whole array. Will it fit?</p>
+<p>The fields add up to 7 bytes. On the system used for this example, the array takes <strong>12 KiB</strong>. Reordering the fields saves exactly <strong>4 KiB</strong>.</p>
+<h2>Predict the offsets</h2>
+<pre tabindex="0"><code class="language-c">struct Reading {
+    uint8_t  channel;
+    uint32_t ticks;
+    uint16_t value;
+};
+
+struct CompactReading {
+    uint32_t ticks;
+    uint16_t value;
+    uint8_t  channel;
+};
+</code></pre>
+<p>Start at byte zero. On this target a 32-bit integer needs four-byte alignment, a 16-bit integer needs two, and each complete record needs four. What is the first legal offset for each member?</p>
+<figure class="struct"><div aria-hidden="true"><div class="strideline"><strong>Reading · 12 bytes</strong><div class="bytebars"><span class="b-channel" title="Byte 0 · channel">0</span><span class="b-pad" title="Byte 1 · pad">1</span><span class="b-pad" title="Byte 2 · pad">2</span><span class="b-pad" title="Byte 3 · pad">3</span><span class="b-ticks" title="Byte 4 · ticks">4</span><span class="b-ticks" title="Byte 5 · ticks">5</span><span class="b-ticks" title="Byte 6 · ticks">6</span><span class="b-ticks" title="Byte 7 · ticks">7</span><span class="b-value" title="Byte 8 · value">8</span><span class="b-value" title="Byte 9 · value">9</span><span class="b-pad" title="Byte 10 · pad">10</span><span class="b-pad" title="Byte 11 · pad">11</span></div></div><div class="strideline"><strong>CompactReading · 8 bytes</strong><div class="bytebars"><span class="b-ticks" title="Byte 0 · ticks">0</span><span class="b-ticks" title="Byte 1 · ticks">1</span><span class="b-ticks" title="Byte 2 · ticks">2</span><span class="b-ticks" title="Byte 3 · ticks">3</span><span class="b-value" title="Byte 4 · value">4</span><span class="b-value" title="Byte 5 · value">5</span><span class="b-channel" title="Byte 6 · channel">6</span><span class="b-pad" title="Byte 7 · pad">7</span></div></div></div><figcaption>Each square is one byte. The number is its offset. Hatched squares are padding.</figcaption><div class="legend"><b class="b-channel">channel</b><b class="b-ticks">ticks</b><b class="b-value">value</b><b class="b-pad">padding</b></div></figure>
+<div class="scroll" role="region" tabindex="0" aria-label="C structure padding and sizeof measurements"><table>
+<thead>
+<tr>
+<th>Layout</th>
+<th align="right">channel</th>
+<th align="right">ticks</th>
+<th align="right">value</th>
+<th>Padding offsets</th>
+<th align="right">Array stride</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reading</td>
+<td align="right">0</td>
+<td align="right">4</td>
+<td align="right">8</td>
+<td>1, 2, 3, 10, 11</td>
+<td align="right">12 B</td>
+</tr>
+<tr>
+<td>CompactReading</td>
+<td align="right">6</td>
+<td align="right">0</td>
+<td align="right">4</td>
+<td>7</td>
+<td align="right">8 B</td>
+</tr>
+</tbody></table></div>
+<p>In the first layout the compiler leaves three bytes after <code>channel</code> so that <code>ticks</code> begins at offset 4. The last field occupies offsets 8 and 9. Two trailing bytes put the next record at offset 12. That keeps the next <code>ticks</code> aligned too.</p>
+<p>The second layout puts the widest field first. One trailing byte remains. Every array element now occupies 8 bytes, including the last element.</p>
+<h2>Measure it on your compiler</h2>
+<p>Download <a href="https://github.com/itainover-create/fw-mem-guard-labs/blob/main/c-memory/layout.c">layout.c</a> and run it with a C11 compiler. It prints the offsets in bytes, the alignment, the size of one reading and the size of 1,024 readings. The last column uses <code>sizeof</code> on the array type, so the test needs no 12 KiB allocation.</p>
+<pre tabindex="0"><code class="language-sh">cc -std=c11 -Wall -Wextra -O2 layout.c -o layout
+./layout
+</code></pre>
+<div class="scroll" role="region" tabindex="0" aria-label="C structure padding and sizeof measurements"><table>
+<thead>
+<tr>
+<th>GCC 14 on x86-64</th>
+<th align="right">Alignment</th>
+<th align="right">sizeof</th>
+<th align="right">1,024 records</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reading</td>
+<td align="right">4</td>
+<td align="right">12</td>
+<td align="right">12,288 B</td>
+</tr>
+<tr>
+<td>CompactReading</td>
+<td align="right">4</td>
+<td align="right">8</td>
+<td align="right">8,192 B</td>
+</tr>
+</tbody></table></div>
+<p>Your compiler, ABI and packing options determine the actual layout. Check the result again with the firmware build flags. Use <code>offsetof</code> for the byte offset of a member and <code>_Alignof</code> for the required alignment of a type. For a hard limit, make the compiler check it.</p>
+<pre tabindex="0"><code class="language-c">_Static_assert(sizeof(struct CompactReading[1024]) &lt;= 8192,
+               &quot;sample history exceeds the SRAM budget&quot;);
+</code></pre>
+<h2>Before changing a real record</h2>
+<p>A private in-memory array is a good place to try this. If the structure crosses a binary interface, maps peripheral registers or describes persisted data, changing field order can break that contract. Check designated and positional initializers too. For a wire format, encode fields explicitly with the required byte order. A packed structure can require unaligned accesses.</p>
+<h2>Try the next experiment</h2>
+<ul>
+<li><a href="const-sram-experiment.html">Why a writable table takes 8 KiB of SRAM even when the size total stays flat</a></li>
+<li><a href="printf-flash-experiment.html">How a decimal place changes Flash use with newlib-nano</a></li>
+</ul>
+<div class="receipt"><p><a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/c-memory">View the source and the other experiments</a></p></div></article></main>
+<footer><div class="wrap"><a href="index.html" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34" fill="none"><path stroke="currentColor" stroke-width="2" d="M3 4h26v24H3zM3 12h26M3 20h26"/><path stroke="#54edd0" stroke-width="4" d="M6 8h12M6 16h20M6 24h8"/></svg> FW Mem Guard</a>
+<nav aria-label="Resources"><a href="flash-ram-cost-calculator.html">Cost calculator</a><a href="https://github.com/itainover-create/fw-mem-guard-labs/tree/main/c-memory">Code and data</a><a href="PRIVACY.html">Privacy</a></nav>
+<p>STM32 and STM32CubeIDE are trademarks of STMicroelectronics. FW Mem Guard is an independent project. Corrections and measurements from other toolchains: <a href="mailto:fwmemguard.support@gmail.com">fwmemguard.support@gmail.com</a>.</p></div></footer></body></html>
